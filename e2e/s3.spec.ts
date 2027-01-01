@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { callS3, expectAccessible, putFile, row, test } from './fixtures.ts';
+import { button, callS3, expectAccessible, putFile, row, test } from './fixtures.ts';
 
 async function findBucket(page: Page, name: string) {
   await page.getByLabel('Find buckets by name').fill(name);
@@ -97,6 +97,56 @@ test('creates a bucket with versioning and tags', async ({ page, bucketName }) =
   ]);
 });
 
+test('asks for a name once and shows it at the top', async ({ browser }) => {
+  const context = await browser.newContext({ storageState: { cookies: [], origins: [] } });
+  const page = await context.newPage();
+  await page.goto('/');
+  const dialog = page.getByRole('dialog', { name: 'Welcome to AWSome' });
+  await dialog.getByLabel('What is your name?').fill('Asha');
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await expect(page.getByRole('button', { name: 'Account menu of Asha' })).toContainText('Asha');
+  await page.goto('/settings');
+  await expect(page.getByRole('dialog')).toHaveCount(0);
+  await expect(page).toHaveTitle('AWSome');
+  await button(page, 'Edit name').click();
+  await page.getByLabel('Name', { exact: true }).fill('Ravi');
+  await expectAccessible(page);
+  await button(page, 'Save name').click();
+  await expect(page.getByRole('button', { name: 'Account menu of Ravi' })).toBeVisible();
+  await context.close();
+});
+
+// The answers are stand-ins: a real update would change this very folder.
+test('shows the progress and the result of an update', async ({ page }) => {
+  let answer: object = { state: 'idle', notes: [] };
+  await page.route('**/api/system/update', (route) => {
+    if (route.request().method() === 'POST') {
+      answer = { state: 'running', step: 'Building AWSome', notes: [] };
+    }
+    return route.fulfill({ json: answer });
+  });
+  await page.goto('/');
+  await page.getByRole('button', { name: 'Account menu of Tester' }).click();
+  await page.getByRole('menuitem', { name: 'Update AWSome and Floci' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByRole('button', { name: 'Update', exact: true }).click();
+  await expect(dialog.getByText('Building AWSome')).toBeVisible();
+  await expectAccessible(page);
+
+  answer = {
+    state: 'failed',
+    notes: ['AWSome was updated.'],
+    problem: 'No Docker.',
+    restarting: true,
+  };
+  await expect(dialog.getByText('Restarting AWSome')).toBeVisible();
+  answer = { state: 'idle', notes: [] };
+  await expect(dialog.getByRole('button', { name: 'Reload page' })).toBeVisible();
+  await expect(dialog.getByText('AWSome was updated.')).toBeVisible();
+  await expect(dialog.getByText('No Docker.')).toBeVisible();
+});
+
 test('remembers favorites, recent services and table preferences', async ({ page }) => {
   await page.goto('/');
   await page.getByRole('button', { name: 'Add S3 to favorites' }).click();
@@ -132,6 +182,8 @@ const pagesToCheck = {
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const [group, paths] of Object.entries(pagesToCheck)) {
     test(`${group} are accessible in ${colorScheme} mode`, async ({ page, bucket }) => {
+      // Visits many pages.
+      test.slow();
       await putFile(bucket, 'file.txt');
       await callS3('PutBucketCors', {
         Bucket: bucket,

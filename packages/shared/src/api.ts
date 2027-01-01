@@ -18,6 +18,18 @@ export interface SystemConfig {
   maxUploadBytes: number;
 }
 
+export interface UpdateStatus {
+  state: 'idle' | 'running' | 'done' | 'failed';
+  /** What is happening now. */
+  step?: string;
+  /** What happened so far. */
+  notes: string[];
+  /** Why it failed. */
+  problem?: string;
+  /** The server is about to be replaced by the new version. */
+  restarting?: boolean;
+}
+
 export type ConnectionStatus =
   | { state: 'connected'; backend: string; version: string; serviceCount: number }
   | { state: 'unreachable'; code: string; message: string }

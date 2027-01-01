@@ -44,6 +44,7 @@ async function start(apiPort: number) {
 
   const api = spawn(process.execPath, ['--watch', 'apps/server/src/main.ts', ...args], {
     stdio: 'inherit',
+    env: { ...process.env, AWSOME_DEVELOPMENT: '1' },
   });
   web.printUrls();
 

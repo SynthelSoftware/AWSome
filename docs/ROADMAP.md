@@ -4,11 +4,11 @@
 
 Updated: 2027-01-01
 
-- **Approved phase:** 4 (EC2).
+- **Approved phases:** 4 to 8, in order, with a report after each.
 - **Completed:** Phases 0A, 0B, 1, 2 and 3.
 - **In progress:** Phase 4. Key pairs, AMIs, volumes and snapshots were tried against Floci.
   Launching instances was not.
-- **Failed tests:** none. 132 unit, 28 integration and 63 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 138 unit, 28 integration and 65 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
@@ -23,7 +23,7 @@ Updated: 2027-01-01
   - The EC2 SDK client is large: the idle server grew from about 135 MB to 204 MB.
   - Floci runs as a non-root user and may be denied the Docker socket. S3 does not need the socket;
     Docker-backed services such as EC2, Lambda and RDS do.
-  - `compose.yaml` publishes only port 4566. RDS endpoints (7001-7099) need more ports in Phase 7.
+  - `compose.yaml` publishes only port 4566. RDS endpoints (7001-7099) need more ports in Phase 8.
 - **Decisions:**
   - Public home is the company GitHub organization, https://github.com/SynthelSoftware (decided
     2027-01-01). Finished, tested work is pushed to `main`. Releases and npm need separate approval.
@@ -37,6 +37,9 @@ Updated: 2027-01-01
   - Not in the Phase 2 list and not offered: console passwords, MFA, permissions boundaries, instance
     profiles, identity providers and renaming users.
   - Users and roles are created in steps, as in the AWS console.
+  - Update gets the newest `main` with Git, and the Floci version in `compose.yaml`, which is the one the
+    tests ran with, not always Floci's newest. In development mode it updates only Floci.
+  - The user's name is asked once for each browser and stays there.
   - "VPC and more" starts with the values of the example in the AWS documentation. AWS does not publish
     its naming pattern, so the names are AWSome's own. It does not offer IPv6 or VPC endpoints.
   - Pages are built from the public AWS documentation for every service, without screenshots.
@@ -166,7 +169,7 @@ colors and notice.
 - [x] Steps for creating IAM users and roles.
 - [ ] Compare every S3, IAM and VPC page with the real console.
 
-## Phase 4: EC2
+## Phase 4: EC2 and EBS
 
 - [ ] Launch wizard.
 - [ ] Instance list.
@@ -184,100 +187,62 @@ colors and notice.
 
 Stop for review afterwards.
 
-## Phase 5: Lambda and CloudWatch Logs
+The services were chosen by the owner on 2027-01-01: IAM, VPC, EC2, Elastic Load Balancing, Auto
+Scaling, S3, EBS, RDS, DynamoDB, Lambda, API Gateway, SQS, SNS, CloudWatch and CloudFormation.
 
-- [ ] Functions.
-- [ ] Function creation.
-- [ ] Code editor.
-- [ ] Deployment.
-- [ ] Test events.
-- [ ] Environment variables.
-- [ ] Triggers.
-- [ ] Execution configuration.
-- [ ] CloudWatch log groups.
-- [ ] Log streams.
-- [ ] Log events.
-- [ ] Integration tests.
-- [ ] Playwright workflows.
-- [ ] Performance report.
+## Phase 5: Elastic Load Balancing and Auto Scaling
 
-Stop for review afterwards.
-
-## Phase 6: DynamoDB, SQS and SNS
-
-- [ ] DynamoDB tables.
-- [ ] Items.
-- [ ] Indexes.
-- [ ] Table configuration.
-- [ ] SQS queues.
-- [ ] Queue configuration.
-- [ ] Messages.
-- [ ] SNS topics.
-- [ ] Subscriptions.
-- [ ] Publishing.
-- [ ] Integration tests.
-- [ ] Playwright workflows.
-- [ ] Performance report.
-
-Stop for review afterwards.
-
-## Phase 7: RDS, API Gateway and CloudFormation
-
-- [ ] RDS instances.
-- [ ] Database configuration.
-- [ ] API Gateway APIs.
-- [ ] Resources and routes.
-- [ ] Integrations.
-- [ ] Stages.
-- [ ] CloudFormation stacks.
-- [ ] Templates.
-- [ ] Stack events.
-- [ ] Integration tests.
-- [ ] Playwright workflows.
-- [ ] Performance report.
-
-Stop for review afterwards.
-
-## Phase 8: Integration, configuration and containers
-
-- [ ] EventBridge and EventBridge Scheduler.
-- [ ] Step Functions.
-- [ ] Secrets Manager.
-- [ ] Parameter Store.
-- [ ] KMS.
-- [ ] ECR.
-- [ ] ECS.
+- [ ] Load balancers.
+- [ ] Listeners and rules.
+- [ ] Target groups and their health.
+- [ ] Launch templates.
+- [ ] Auto Scaling groups.
+- [ ] Scaling policies and activity.
 - [ ] Integration tests, Playwright workflows and performance report.
 
-## Phase 9: Web applications
+Report afterwards.
 
-- [ ] Elastic Load Balancing.
-- [ ] EC2 Auto Scaling.
-- [ ] Route 53.
-- [ ] Certificate Manager.
-- [ ] CloudFront.
-- [ ] Cognito.
-- [ ] SES.
+## Phase 6: Lambda and CloudWatch
+
+- [ ] Functions, with creation, code editor and deployment.
+- [ ] Test events.
+- [ ] Environment variables, triggers and execution configuration.
+- [ ] CloudWatch log groups, streams and events.
 - [ ] CloudWatch metrics and alarms.
 - [ ] Integration tests, Playwright workflows and performance report.
 
-## Phase 10: Data and delivery
+Report afterwards.
 
-- [ ] EKS.
-- [ ] ElastiCache.
-- [ ] Kinesis and Firehose.
-- [ ] MSK and Amazon MQ.
-- [ ] Glue and Athena.
-- [ ] OpenSearch.
-- [ ] Redshift.
-- [ ] EFS.
-- [ ] Batch.
-- [ ] CodeBuild, CodePipeline and CodeDeploy.
+## Phase 7: DynamoDB, SQS and SNS
+
+- [ ] DynamoDB tables, items, indexes and configuration.
+- [ ] SQS queues, configuration and messages.
+- [ ] SNS topics, subscriptions and publishing.
 - [ ] Integration tests, Playwright workflows and performance report.
+
+Report afterwards.
+
+## Phase 8: RDS, API Gateway and CloudFormation
+
+- [ ] RDS instances and configuration.
+- [ ] API Gateway APIs, resources, routes, integrations and stages.
+- [ ] CloudFormation stacks, templates and events.
+- [ ] Integration tests, Playwright workflows and performance report.
+
+Report afterwards.
 
 ## Later, on request
 
-Floci answers for these, but few people practise them locally, or the emulator gives fixed answers:
+Outside the chosen services. Floci answers for these, and they are practical to add:
+
+- Integration and configuration: EventBridge, EventBridge Scheduler, Step Functions, Secrets Manager,
+  Parameter Store and KMS.
+- Containers: ECR, ECS, EKS and Batch.
+- Web: Route 53, Certificate Manager, CloudFront, Cognito and SES.
+- Data: ElastiCache, Kinesis, Firehose, MSK, Amazon MQ, Glue, Athena, OpenSearch, Redshift and EFS.
+- Delivery: CodeBuild, CodePipeline and CodeDeploy.
+
+Floci also answers for these, but few people practise them locally, or the emulator gives fixed answers:
 AppSync, Backup, Bedrock, CloudTrail, Config, DMS, DocumentDB, Elastic Beanstalk, EMR, GuardDuty, IoT,
 Lake Formation, Lightsail, MemoryDB, Neptune, Organizations, SageMaker, Textract, Transcribe, Transfer
 Family, WAF and about 50 more.

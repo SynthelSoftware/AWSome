@@ -5,6 +5,7 @@ import {
   type Capabilities,
   type ConnectionStatus,
   type SystemConfig,
+  type UpdateStatus,
 } from '@awsome/shared';
 import { useQuery } from '@tanstack/react-query';
 
@@ -56,6 +57,11 @@ export function useSystemConfig() {
     refetchInterval: (query) => (query.state.data ? false : 5_000),
   });
 }
+
+export const startUpdate = () =>
+  requestJson<UpdateStatus>('/api/system/update', { method: 'POST' });
+export const readUpdate = (signal: AbortSignal) =>
+  getJson<UpdateStatus>('/api/system/update', signal);
 
 /** Checks quickly while disconnected and slowly while connected. Pauses in hidden tabs. */
 export function useConnectionStatus() {

@@ -313,6 +313,8 @@ const pagesToCheck = {
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const [group, paths] of Object.entries(pagesToCheck)) {
     test(`IAM ${group} are accessible in ${colorScheme} mode`, async ({ page, iamName }) => {
+      // Visits many pages.
+      test.slow();
       await callIam('CreateUser', { UserName: iamName, Tags: [{ Key: 'a', Value: 'b' }] });
       await callIam('CreateAccessKey', { UserName: iamName });
       await callIam('CreateGroup', { GroupName: iamName });

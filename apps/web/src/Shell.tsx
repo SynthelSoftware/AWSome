@@ -12,8 +12,10 @@ import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import { ConnectionAlert } from './Connection.tsx';
 import { FlashMessages } from './flash.tsx';
 import { DetailsPanel, PanelContext, type Panel } from './panel.tsx';
-import { useRecentServices, useRegion, useTheme } from './preferences.ts';
+import { usePreference, useRecentServices, useRegion, useTheme } from './preferences.ts';
 import { services, type PageHandle } from './services/index.ts';
+import { UpdateDialog } from './UpdateDialog.tsx';
+import { Welcome } from './Welcome.tsx';
 
 const pages = [
   { path: '/', label: 'Console Home' },
@@ -31,6 +33,8 @@ export function Shell() {
   const [region, setRegion] = useRegion();
   const { isDark, setTheme } = useTheme();
   const [, visit] = useRecentServices();
+  const [userName, setUserName] = usePreference('userName');
+  const [updating, setUpdating] = useState(false);
   const [panel, setPanel] = useState<Panel>();
   const [panelOpen, setPanelOpen] = useState(true);
   const crumbs = useMatches().flatMap(({ pathname: path, handle, params }) => {
@@ -38,7 +42,6 @@ export function Shell() {
     const { title, help } = handle as PageHandle;
     return [{ path, help, title: typeof title === 'string' ? title : title(params) }];
   });
-  const title = crumbs.at(-1)?.title;
   const help = crumbs.findLast((crumb) => crumb.help)?.help;
   const service = services.find(({ id }) => pathname.split('/')[1] === id);
   const navigation = service
@@ -51,9 +54,6 @@ export function Shell() {
     void navigate(event.detail.href);
   };
 
-  useEffect(() => {
-    document.title = title ? `${title} | ${identity.displayName}` : identity.displayName;
-  }, [title]);
   useEffect(() => {
     if (service) visit(service.id);
     // Only a change of service counts as a visit.
@@ -111,11 +111,15 @@ export function Shell() {
             {
               type: 'menu-dropdown',
               iconName: 'user-profile',
-              text: 'Local',
-              ariaLabel: 'Local account menu',
-              title: 'Local emulator',
+              text: userName || 'Local',
+              ariaLabel: `Account menu of ${userName || 'the local user'}`,
+              title: userName || 'Local emulator',
               description: 'No sign-in. Nothing here connects to a real AWS account.',
-              items: [{ id: 'settings', text: 'Settings', href: '/settings' }],
+              items: [
+                { id: 'update', text: 'Update AWSome and Floci', iconName: 'download' },
+                { id: 'settings', text: 'Settings', href: '/settings' },
+              ],
+              onItemClick: ({ detail }) => setUpdating(detail.id === 'update'),
               onItemFollow: follow,
             },
           ]}
@@ -129,6 +133,8 @@ export function Shell() {
           }}
         />
       </header>
+      {userName === null && <Welcome onDone={setUserName} />}
+      {updating && <UpdateDialog onClose={() => setUpdating(false)} />}
       <AppLayout
         headerSelector="#top-navigation"
         footerSelector="#footer"

@@ -411,6 +411,8 @@ const pagesToCheck = {
 for (const colorScheme of ['light', 'dark'] as const) {
   for (const [group, paths] of Object.entries(pagesToCheck)) {
     test(`VPC ${group} are accessible in ${colorScheme} mode`, async ({ page, vpcName }) => {
+      // Visits many pages.
+      test.slow();
       const VpcId = await createVpc(vpcName);
       const Filters = [{ Name: 'vpc-id', Values: [VpcId] }];
       const ids: Record<string, string> = {

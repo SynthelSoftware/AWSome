@@ -29,7 +29,8 @@ AWSome is an open-source web console for AWS emulators. It runs on your own mach
 | **IAM** | Manage users, groups, roles, access keys and policies, with a check that explains mistakes in a policy                                                |
 | **VPC** | Build subnets, route tables, gateways, security groups and network ACLs, and see how they connect in a resource map                                   |
 
-EC2 is being built now. Lambda, DynamoDB, SQS, SNS, RDS and more are on the [roadmap](docs/ROADMAP.md).
+EC2 and EBS are being built now. Load balancing, Auto Scaling, Lambda, CloudWatch, DynamoDB, SQS, SNS, RDS,
+API Gateway and CloudFormation follow on the [roadmap](docs/ROADMAP.md).
 
 AWSome is in early development. The reference emulator is [Floci](https://github.com/floci-io/floci).
 
@@ -62,6 +63,9 @@ Open http://localhost:5173. If something does not work, run `npm run doctor`.
 
 To run the built version as one process on http://localhost:3000, use `npm run build` and then
 `npm start`.
+
+To update, open the menu with your name and choose **Update AWSome and Floci**. Started with
+`npm run dev`, it updates only Floci; get new code with `git pull` and `npm ci`.
 
 Stop the emulator with `docker compose down`; add `-v` to delete its data too.
 

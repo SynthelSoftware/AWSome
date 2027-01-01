@@ -12,7 +12,19 @@ export default defineConfig({
   fullyParallel: true,
   timeout: 20_000,
   forbidOnly: Boolean(process.env.CI),
-  use: { baseURL: 'http://localhost:3100', channel: 'chrome', trace: 'retain-on-failure' },
+  use: {
+    baseURL: 'http://localhost:3100',
+    channel: 'chrome',
+    trace: 'retain-on-failure',
+    // Otherwise every test would begin with the question for a name.
+    storageState: {
+      cookies: [],
+      origins: [3100, 3101].map((port) => ({
+        origin: `http://localhost:${port}`,
+        localStorage: [{ name: 'userName', value: 'Tester' }],
+      })),
+    },
+  },
   webServer: [
     server(3100, 'http://localhost:4566'),
     // Nothing listens on port 1, so this one shows the offline state.

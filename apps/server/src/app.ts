@@ -10,6 +10,7 @@ import { getConnectionStatus, verifiedVersion } from './floci.ts';
 import { describeOperations, findOperation } from './operations.ts';
 import { fail, failFromAws } from './responses.ts';
 import { s3StreamingRoutes, uploadPath } from './services/s3/streaming.ts';
+import type { Updater } from './update.ts';
 
 const maxJsonBytes = 1024 * 1024;
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
@@ -18,6 +19,7 @@ const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 export function createApp(
   config: Pick<Config, 'endpoint' | 'region' | 'credentials' | 'maxUploadBytes'>,
   webRoot?: string,
+  updater?: Updater,
 ) {
   const app = new Hono();
   const clients = createClients(config);
@@ -84,6 +86,14 @@ export function createApp(
       services: describeOperations(),
     });
   });
+
+  if (updater) {
+    app.get('/api/system/update', (c) => {
+      c.header('Cache-Control', 'no-store');
+      return c.json(updater.status());
+    });
+    app.post('/api/system/update', (c) => c.json(updater.start(), 202));
+  }
 
   app.route('/', s3StreamingRoutes(clients, config));
 

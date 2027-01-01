@@ -1,9 +1,11 @@
+import { spawn } from 'node:child_process';
 import { existsSync } from 'node:fs';
 import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { identity } from '@awsome/shared';
 import { createApp } from './app.ts';
 import { ConfigError, loadConfig, usage, type Config } from './config.ts';
+import { createUpdater } from './update.ts';
 
 const hostname = '127.0.0.1';
 const webRoot = path.join(import.meta.dirname, '../../web/dist');
@@ -31,7 +33,12 @@ function start(config: Config) {
   for (const warning of config.warnings) console.warn(`Warning: ${warning}`);
 
   const hasWeb = existsSync(path.join(webRoot, 'index.html'));
-  const app = createApp(config, hasWeb ? webRoot : undefined);
+  const updater = createUpdater({
+    development: process.env.AWSOME_DEVELOPMENT === '1',
+    // Waits until the browser has read the result.
+    restart: () => setTimeout(replace, 3000),
+  });
+  const app = createApp(config, hasWeb ? webRoot : undefined, updater);
   const server = serve({ fetch: app.fetch, hostname, port: config.port }, () => {
     console.log(`${identity.displayName} is running at http://localhost:${config.port}`);
     if (!hasWeb) console.log('Serving only the API. To add the web app, run: npm run build');
@@ -43,10 +50,20 @@ function start(config: Config) {
     console.error(describeListenError(error, config.port));
     process.exit(1);
   });
-  for (const signal of ['SIGINT', 'SIGTERM'] as const) {
-    process.once(signal, () => {
-      server.close(() => process.exit(0));
-      if ('closeAllConnections' in server) server.closeAllConnections();
+  const close = (done: () => void) => {
+    server.close(done);
+    if ('closeAllConnections' in server) server.closeAllConnections();
+  };
+  let stop = () => close(() => process.exit(0));
+  for (const signal of ['SIGINT', 'SIGTERM'] as const) process.once(signal, () => stop());
+
+  /** Runs the new version as a child, so that it keeps this terminal and stops with it. */
+  function replace() {
+    close(() => {
+      console.log('Restarting with the new version');
+      const next = spawn(process.execPath, process.argv.slice(1), { stdio: 'inherit' });
+      stop = () => next.kill('SIGTERM');
+      next.once('exit', (code) => process.exit(code ?? 0));
     });
   }
 }

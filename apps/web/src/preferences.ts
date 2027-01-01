@@ -18,6 +18,9 @@ function subscribe(listener: () => void) {
   };
 }
 
+/** Longer names would push the top navigation apart. */
+export const maxName = 30;
+
 export function usePreference(key: string) {
   const value = useSyncExternalStore(subscribe, () => localStorage.getItem(key));
   const setValue = (next: string) => {
