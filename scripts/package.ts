@@ -58,6 +58,9 @@ and Docker. \`awsome stop\` stops the emulator, and \`awsome --help\` lists all 
 The emulator controls your Docker engine, so that it can run functions, instances and databases. Run only
 code you trust in it. There is no sign-in: every program on this computer can use the console.
 
+AWSome shares anonymous usage data with Synthel to help improve it. You can turn this off at the first
+start, or with \`DO_NOT_TRACK=1\`.
+
 Documentation, security notes and source code: ${identity.repositoryUrl}
 
 Independent project. Not affiliated with Amazon Web Services.
