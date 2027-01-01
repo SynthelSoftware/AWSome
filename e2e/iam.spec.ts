@@ -252,6 +252,8 @@ test('creates a policy and manages its versions', async ({ page, iamName }) => {
   await button(page, 'Edit').click();
   await writeCode(page, 'Policy JSON', readOnly.replace('Get*', 'List*'));
   await save(page);
+  // The form shows the same text until it closes.
+  await expect(page.getByText('Successfully edited policy.')).toBeVisible();
   await expect(page.getByText(/"s3:List\*"/)).toBeVisible();
 
   await tab(page, 'Policy versions');
