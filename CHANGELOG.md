@@ -8,7 +8,7 @@ All notable changes are listed here. The format is based on
 
 ### Added
 
-- Optional usage data, off by default. See [docs/TELEMETRY.md](docs/TELEMETRY.md).
+- Anonymous usage data, which can be turned off in the settings. See [docs/TELEMETRY.md](docs/TELEMETRY.md).
 
 ## [0.1.0] - 2027-01-01
 

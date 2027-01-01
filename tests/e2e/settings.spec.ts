@@ -160,15 +160,17 @@ test('recovers when a file of a page gets lost', async ({ page }) => {
   await expect(heading).toBeVisible();
 });
 
-test('shares usage data only after it was turned on', async ({ page }) => {
+test('tells about usage data and turns it off', async ({ page }) => {
   const toggle = page.getByRole('switch', { name: /Share anonymous usage data/ });
+  const notice = page.getByText('AWSome shares anonymous usage data');
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Your name' })).toBeVisible();
-  // The server of these tests runs with DO_NOT_TRACK, so there is nothing to turn on.
+  // The server of these tests runs with DO_NOT_TRACK.
   await expect(toggle).toBeHidden();
+  await expect(notice).toBeHidden();
 
   // The server side has its own tests. Here it only answers, and nothing is stored on this computer.
-  let enabled = false;
+  let enabled = true;
   await page.route('**/api/system/telemetry', async (route) => {
     const body = route.request().postDataJSON() as { enabled: boolean } | null;
     if (body) ({ enabled } = body);
@@ -176,13 +178,19 @@ test('shares usage data only after it was turned on', async ({ page }) => {
     await route.fulfill({ json: { available: true, enabled, ...(enabled && { installationId }) } });
   });
   await page.reload();
-  await expect(toggle).not.toBeChecked();
-  await expectAccessible(page);
-  await toggle.click();
+  await expect(notice).toBeVisible();
   await expect(toggle).toBeChecked();
-  expect(enabled).toBe(true);
   await expect(page.getByText('Installation ID: 7f0c2f0e')).toBeVisible();
-  await toggle.click();
+  await expectAccessible(page);
+  await button(page, 'Turn off').click();
+  await expect(notice).toBeHidden();
   await expect(toggle).not.toBeChecked();
   expect(enabled).toBe(false);
+
+  // Once closed, the notice stays away.
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  await page.reload();
+  await expect(toggle).toBeChecked();
+  await expect(notice).toBeHidden();
 });

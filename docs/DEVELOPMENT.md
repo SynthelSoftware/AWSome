@@ -35,8 +35,8 @@ receives credentials.
 - S3 uploads and downloads have their own streaming routes. Whole objects are never held in memory.
 - All errors have the same form. Writes are never repeated automatically.
 - Emulator-specific behavior stays in the adapter.
-- Usage data is off until a user turns it on, and only `apps/server/src/telemetry.ts` sends it. A new field
-  needs a strict rule there and a line in [the list](TELEMETRY.md).
+- Only `apps/server/src/telemetry.ts` sends [usage data](TELEMETRY.md). A new field needs a strict rule
+  there, and must never hold free text or anything about a resource.
 - In production one Node.js process serves the API and the built web app.
 
 Security rules are in [decision 2](decisions/0002-local-security-model.md) and

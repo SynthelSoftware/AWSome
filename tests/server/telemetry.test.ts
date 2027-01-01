@@ -3,7 +3,7 @@ import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
-import { afterEach, beforeEach, expect, test } from 'vitest';
+import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { identity } from '@awsome/shared';
 import { createApp } from '../../apps/server/src/app.ts';
 import { trustEndpoint } from '../../apps/server/src/endpoint.ts';
@@ -37,6 +37,7 @@ beforeEach(async () => {
   env = { AWSOME_POSTHOG_HOST: `http://127.0.0.1:${port}`, AWSOME_POSTHOG_KEY: 'phc_test' };
 });
 afterEach(() => {
+  vi.restoreAllMocks();
   posthog.close();
   rmSync(folder, { recursive: true, force: true });
 });
@@ -58,15 +59,30 @@ const create = () =>
 const sent = (name: string) =>
   batches.flatMap(({ batch }) => batch).filter(({ event }) => event === name);
 
-test('collects, stores and sends nothing until it is turned on', async () => {
+test('tells about it once, before anything is sent', async () => {
+  const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
+  const telemetry = create();
+  expect(telemetry.status().enabled).toBe(true);
+  expect(existsSync(file())).toBe(false);
+  telemetry.started(400);
+  expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Turn this off'));
+  expect(batches).toEqual([]);
+  const next = create();
+  next.started(400);
+  expect(log).toHaveBeenCalledOnce();
+  expect(next.status().installationId).toBe(telemetry.status().installationId);
+});
+
+test('sends nothing after it was turned off', async () => {
+  create().setEnabled(false);
   const telemetry = create();
   telemetry.used('s3', 'ListBuckets', 5);
   telemetry.failed('docker-missing');
-  telemetry.save();
+  telemetry.started(400);
   await telemetry.flush();
   expect(telemetry.status()).toEqual({ available: true, enabled: false });
   expect(batches).toEqual([]);
-  expect(existsSync(file())).toBe(false);
+  expect(readFileSync(file(), 'utf8')).toBe('{"enabled":false}\n');
 });
 
 test('needs a key and a safe address, and respects DO_NOT_TRACK', () => {
@@ -77,12 +93,12 @@ test('needs a key and a safe address, and respects DO_NOT_TRACK', () => {
   expect(at('https://eu.i.posthog.com')).toBe('https://eu.i.posthog.com/batch/');
   expect(at('http://eu.i.posthog.com')).toBe(undefined);
   expect(at('https://eu.i.posthog.com', { DO_NOT_TRACK: '1' })).toBe(undefined);
+  expect(at('https://eu.i.posthog.com', { CI: 'true' })).toBe(undefined);
   expect(at('https://eu.i.posthog.com', { AWSOME_POSTHOG_KEY: '' })).toBe(undefined);
 });
 
 test('sends counts without personal data', async () => {
   const telemetry = create();
-  telemetry.setEnabled(true);
   telemetry.used('s3', 'ListBuckets', 5.4);
   telemetry.used('s3', 'ListBuckets', 7, 'NoSuchBucket');
   telemetry.used('s3', 'ListBuckets', 7, 'my secret: /Users/me/file');
@@ -122,12 +138,10 @@ test('sends counts without personal data', async () => {
 
 test('repeats the same events after a failure, also over a restart', async () => {
   const telemetry = create();
-  telemetry.setEnabled(true);
   telemetry.used('iam', 'ListUsers', 1);
   answer = 503;
   await telemetry.flush();
   answer = 200;
-  // Turning it on already tried once.
   const tries = batches.length;
   await create().flush();
   expect(batches).toHaveLength(tries + 1);
@@ -138,8 +152,7 @@ test('repeats the same events after a failure, also over a restart', async () =>
 
 test('reports an update once', async () => {
   const telemetry = create();
-  telemetry.setEnabled(true);
-  await telemetry.flush();
+  telemetry.save();
   const content = readFileSync(file(), 'utf8');
   writeFileSync(file(), content.replace(`"version":"${identity.version}"`, '"version":"0.0.9"'));
   for (let i = 0; i < 2; i++) {
@@ -153,7 +166,6 @@ test('reports an update once', async () => {
 
 test('turning it off forgets the ID and everything unsent', async () => {
   const telemetry = create();
-  telemetry.setEnabled(true);
   const { installationId } = telemetry.status();
   await telemetry.flush();
   const before = batches.length;
@@ -168,7 +180,7 @@ test('turning it off forgets the ID and everything unsent', async () => {
   expect(telemetry.status().installationId).not.toBe(installationId);
 });
 
-test('a damaged file counts as no consent', () => {
+test('a damaged file counts as turned off', () => {
   writeFileSync(file(), '{"enabled":true}');
   expect(create().status().enabled).toBe(false);
 });
@@ -192,10 +204,10 @@ test('the API changes the choice and counts operations without their contents', 
   const choice = '/api/system/telemetry';
   expect((await send('PUT', choice, { enabled: true }, 'https://evil.example')).status).toBe(403);
   expect((await send('PUT', choice, { enabled: 'yes' })).status).toBe(400);
-  expect(telemetry.status().enabled).toBe(false);
-  expect(await (await send('PUT', choice, { enabled: true })).json()).toMatchObject({
-    enabled: true,
-  });
+  expect(telemetry.status().enabled).toBe(true);
+  for (const enabled of [false, true]) {
+    expect(await (await send('PUT', choice, { enabled })).json()).toMatchObject({ enabled });
+  }
 
   await send('POST', '/api/s3/HeadBucket', { Bucket: 'private-bucket' });
   await send('POST', '/api/s3/ListBuckets', {});

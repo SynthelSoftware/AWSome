@@ -9,7 +9,7 @@ import {
   type TelemetryStatus,
   type UpdateStatus,
 } from '@awsome/shared';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 
 /** A failed call. `details` is absent when the local server itself gave no proper answer. */
 export class ApiFailure extends Error {
@@ -65,19 +65,27 @@ export const startUpdate = () =>
 export const readUpdate = (signal: AbortSignal) =>
   getJson<UpdateStatus>('/api/system/update', signal);
 
-export const telemetryKey = ['system', 'telemetry'];
+const telemetryKey = ['system', 'telemetry'];
 export function useTelemetry() {
   return useQuery({
     queryKey: telemetryKey,
     queryFn: ({ signal }) => getJson<TelemetryStatus>('/api/system/telemetry', signal),
   });
 }
-export const setTelemetry = (enabled: boolean) =>
+const setTelemetry = (enabled: boolean) =>
   requestJson<TelemetryStatus>('/api/system/telemetry', {
     method: 'PUT',
     headers: { 'content-type': 'application/json' },
     body: JSON.stringify({ enabled }),
   });
+
+export function useSetTelemetry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: setTelemetry,
+    onSuccess: (status) => queryClient.setQueryData(telemetryKey, status),
+  });
+}
 
 /** Empty when everything is the newest. The server itself asks at most once an hour. */
 export function useAvailableUpdates() {

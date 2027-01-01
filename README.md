@@ -139,8 +139,8 @@ The [development guide](docs/DEVELOPMENT.md) describes the folders, rules, comma
 
 ## Privacy
 
-AWSome sends no usage data unless you turn it on in the settings. [Usage data](docs/TELEMETRY.md) lists
-every field. To find updates, it asks GitHub or npm for the newest version.
+AWSome shares anonymous usage data with Synthel to help improve it. You can turn this off in the settings.
+See [usage data](docs/TELEMETRY.md).
 
 ## Known issues and support
 

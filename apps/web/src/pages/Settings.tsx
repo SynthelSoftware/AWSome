@@ -12,9 +12,8 @@ import RadioGroup from '@cloudscape-design/components/radio-group';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Link from '@cloudscape-design/components/link';
 import Toggle from '@cloudscape-design/components/toggle';
-import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
-import { setTelemetry, telemetryKey, useSystemConfig, useTelemetry } from '../api.ts';
+import { useSetTelemetry, useSystemConfig, useTelemetry } from '../api.ts';
 import { maxName, usePreference, useTheme, type Theme } from '../preferences.ts';
 
 export function Settings() {
@@ -65,19 +64,15 @@ export function Settings() {
   );
 }
 
-/** Off until someone turns it on. Absent when this build has no place to send to. */
+/** Absent when DO_NOT_TRACK is set. */
 function UsageData() {
-  const queryClient = useQueryClient();
   const { data } = useTelemetry();
-  const change = useMutation({
-    mutationFn: setTelemetry,
-    onSuccess: (status) => queryClient.setQueryData(telemetryKey, status),
-  });
+  const change = useSetTelemetry();
   if (!data?.available) return null;
   return (
     <Container
       header={
-        <Header variant="h2" description="Helps Synthel to decide what to improve. Off by default.">
+        <Header variant="h2" description="Helps Synthel to decide what to improve.">
           Usage data
         </Header>
       }
@@ -110,7 +105,7 @@ function UsageData() {
           </Box>
         )}
         <Link external href={`${identity.repositoryUrl}/blob/main/docs/TELEMETRY.md`}>
-          Every field that is sent
+          About usage data
         </Link>
       </SpaceBetween>
     </Container>

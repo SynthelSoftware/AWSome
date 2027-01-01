@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { identity, type ConnectionStatus, type TelemetryStatus } from '@awsome/shared';
@@ -91,7 +91,7 @@ const waitingEvent = z.object({
   timestamp: z.string(),
   properties: z.record(z.string(), z.unknown()),
 });
-/** Without a file, or with a damaged one, nothing is collected. */
+/** A file that says otherwise, or that is damaged, means that nothing is collected. */
 const stored = z.object({
   enabled: z.literal(true),
   installationId: z.uuidv4(),
@@ -109,7 +109,7 @@ interface Options {
 }
 export type Telemetry = ReturnType<typeof createTelemetry>;
 
-/** Counts what is used and sends the numbers to PostHog, but only after the user turned it on. */
+/** Counts what is used and sends the numbers to PostHog, until the user turns it off. */
 export function createTelemetry({
   env,
   installedWith,
@@ -119,7 +119,15 @@ export function createTelemetry({
 }: Options) {
   const file = path.join(folder, 'telemetry.json');
   const target = telemetryTarget(env);
-  let state = target && load(file);
+  const fresh = (sessions: number) => ({
+    enabled: true as const,
+    installationId: randomUUID() as string,
+    version: identity.version,
+    counts: { ...noCounts(), sessions },
+    waiting: [],
+  });
+  const isFirst = !existsSync(file);
+  let state: z.infer<typeof stored> | undefined = target && (isFirst ? fresh(0) : load(file));
   let lastUse = 0;
   let queue = Promise.resolve();
 
@@ -135,6 +143,19 @@ export function createTelemetry({
       write(state);
     } catch {
       // The counts of this run are lost.
+    }
+  };
+
+  /** Nobody is counted without having been told. A computer that cannot remember is not counted. */
+  const announce = () => {
+    if (!state || !isFirst || existsSync(file)) return;
+    try {
+      write(state);
+      console.log(
+        `${identity.displayName} shares anonymous usage data with Synthel. Turn this off in the settings, or with DO_NOT_TRACK=1.`,
+      );
+    } catch {
+      state = undefined;
     }
   };
 
@@ -175,21 +196,14 @@ export function createTelemetry({
     setEnabled(enabled: boolean) {
       if (!target || enabled === Boolean(state)) return;
       // Turning it off forgets the ID and everything that was not sent yet.
-      const next = enabled
-        ? {
-            enabled: true as const,
-            installationId: randomUUID(),
-            version: identity.version,
-            counts: { ...noCounts(), sessions: 1 },
-            waiting: [],
-          }
-        : undefined;
+      const next = enabled ? fresh(1) : undefined;
       write(next ?? { enabled: false });
       state = next;
       lastUse = Date.now();
       void flush();
     },
     started(ms: number) {
+      announce();
       if (state) {
         state.counts.starts.push(Math.round(ms));
         if (state.version !== identity.version) {
@@ -201,6 +215,7 @@ export function createTelemetry({
       setInterval(() => void flush(), sendEvery).unref();
     },
     failed(code: StartFailure) {
+      announce();
       state?.counts.failures.push(code);
       // The program ends now. The next start sends it.
       save();
@@ -226,7 +241,8 @@ export function createTelemetry({
 
 /** Where to send to. Undefined switches everything off, whatever was chosen before. */
 export function telemetryTarget(env: NodeJS.ProcessEnv): { url: URL; key: string } | undefined {
-  if (env.DO_NOT_TRACK && env.DO_NOT_TRACK !== '0') return undefined;
+  // Automated runs say nothing about people.
+  if ((env.DO_NOT_TRACK && env.DO_NOT_TRACK !== '0') || env.CI) return undefined;
   const key = env.AWSOME_POSTHOG_KEY ?? identity.posthog.key;
   const url = URL.parse('/batch/', env.AWSOME_POSTHOG_HOST ?? identity.posthog.host);
   const isLocal = url?.hostname === 'localhost' || url?.hostname === '127.0.0.1';

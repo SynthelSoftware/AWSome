@@ -14,6 +14,7 @@ import { useEffect, useRef, useState } from 'react';
 import { useAvailableUpdates } from './api.ts';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import { ConnectionAlert } from './Connection.tsx';
+import { UsageDataNotice } from './UsageDataNotice.tsx';
 import { FlashMessages } from './flash.tsx';
 import { localTime } from './format.ts';
 import { DetailsPanel, PanelContext, type Panel } from './panel.tsx';
@@ -204,6 +205,7 @@ export function Shell() {
         notifications={
           <SpaceBetween size="xs">
             <ConnectionAlert />
+            <UsageDataNotice />
             <FlashMessages />
           </SpaceBetween>
         }
