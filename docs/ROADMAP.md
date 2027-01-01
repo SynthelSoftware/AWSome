@@ -4,10 +4,10 @@
 
 Updated: 2027-01-01
 
-- **Approved phase:** 0A, built and awaiting review. Phase 0B is not approved.
-- **Completed:** everything in the Phase 0A list below.
-- **In progress:** nothing.
-- **Failed tests:** none. 50 unit tests pass.
+- **Approved phase:** 0B, in progress. Phase 1 is not approved.
+- **Completed:** Phase 0A, and every Phase 0B item that does not need the S3 screenshots.
+- **Blocked:** S3 pages. The reference screenshots are not in `/reference` yet.
+- **Failed tests:** none. 78 unit and 4 integration tests pass, and the smoke test passes.
 - **Not verified:** CI has never run because nothing is pushed, so Windows and Linux are untested.
   Accessibility has had no automated check.
 - **Known issues:**
@@ -21,7 +21,8 @@ Updated: 2027-01-01
     2027-01-01). Creating the repository, pushing and publishing each still need separate approval.
   - Hosts named with `--allow-endpoint` must still resolve to a private or loopback address.
   - Node.js runs the server's TypeScript directly, so the server has no build step yet.
-- **Next action:** user reviews Phase 0A, then supplies S3 screenshots and approves Phase 0B.
+- **Next action:** user adds the S3 screenshots, then build the bucket list, create and delete pages
+  with Playwright tests.
 
 ## Phase 0A: Foundation
 
@@ -48,18 +49,20 @@ Stop for review afterwards.
 Stop for review afterwards.
 
 - [ ] Reference screenshots for S3 received
-- [ ] Operation registry, sending the selected region with every request
-- [ ] AWS SDK error normalization
+- [x] Operation registry, requiring a region with every request
+- [x] AWS SDK error normalization
 - [ ] Services menu, recently visited and favourite services (need a first service to list)
-- [ ] S3 bucket list, create and delete, end to end against Floci
-- [ ] Integration and Playwright tests for that slice
-- [ ] Capability endpoint
-- [ ] Doctor command
-- [ ] Production single-process serving
-- [ ] Startup smoke tests
-- [ ] Remaining open-source files and templates
-- [ ] ADRs for costly-to-reverse decisions
-- [ ] Performance baseline
+- [x] S3 bucket list, create and delete: server API and integration tests against Floci
+- [ ] S3 bucket list, create and delete: pages
+- [ ] Playwright tests and automated accessibility check for those pages
+- [x] Capability endpoint
+- [x] Doctor command
+- [x] Production single-process serving
+- [x] Startup smoke tests
+- [x] CONTRIBUTING, SECURITY, CHANGELOG, issue and pull request templates
+- [ ] CODE_OF_CONDUCT (needs a contact address)
+- [x] ADRs for costly-to-reverse decisions
+- [x] Performance baseline
 
 ## Phase 1: S3
 

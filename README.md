@@ -5,7 +5,7 @@ An unofficial local console for AWS emulators.
 > Independent project. Not affiliated with, endorsed by or sponsored by Amazon Web Services. AWS and related marks are trademarks of Amazon.com, Inc. or its affiliates.
 
 **Early development.** AWSome connects to [Floci](https://github.com/floci-io/floci) and shows its
-status. No AWS services can be managed yet. See the [roadmap](docs/ROADMAP.md).
+status. The server can list, create and delete S3 buckets, but there are no service pages yet. See the [roadmap](docs/ROADMAP.md).
 
 ## Requirements
 
@@ -23,7 +23,12 @@ docker compose up -d
 npm run dev
 ```
 
-Open http://localhost:5173. Stop the emulator with `docker compose down`; add `-v` to delete its data too.
+Open http://localhost:5173. If something does not work, run `npm run doctor`.
+
+To run the built version as one process on http://localhost:3000, use `npm run build` and then
+`npm start`.
+
+Stop the emulator with `docker compose down`; add `-v` to delete its data too.
 
 `compose.yaml` mounts the Docker socket so Floci can run Lambda, EC2 and similar services in
 containers. This gives the Floci container full control of your Docker engine.
@@ -66,14 +71,18 @@ receives credentials. AWSome never reads `~/.aws`.
 
 ## Development
 
-| Command             | Does                        |
-| ------------------- | --------------------------- |
-| `npm run dev`       | Starts the API and web app  |
-| `npm test`          | Unit tests                  |
-| `npm run typecheck` | TypeScript checks           |
-| `npm run lint`      | ESLint and formatting check |
-| `npm run format`    | Fixes formatting            |
-| `npm run build`     | Builds the web app          |
+| Command                    | Does                             |
+| -------------------------- | -------------------------------- |
+| `npm run dev`              | Starts the API and web app       |
+| `npm test`                 | Unit tests                       |
+| `npm run typecheck`        | TypeScript checks                |
+| `npm run lint`             | ESLint and formatting check      |
+| `npm run format`           | Fixes formatting                 |
+| `npm run test:integration` | Tests against a running Floci    |
+| `npm run test:smoke`       | Checks that the built app starts |
+| `npm start`                | Runs the built app               |
+| `npm run doctor`           | Diagnoses setup problems         |
+| `npm run build`            | Builds the web app               |
 
 Read [AGENTS.md](AGENTS.md) before contributing. Verified operations are listed in the
 [support matrix](docs/SUPPORT_MATRIX.md).

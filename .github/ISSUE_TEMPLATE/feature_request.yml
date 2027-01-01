@@ -1,0 +1,10 @@
+name: Feature request
+description: Suggest an improvement
+body:
+  - type: textarea
+    id: need
+    attributes:
+      label: What are you trying to do?
+      description: If this is about an AWS operation, say which one and whether your emulator supports it.
+    validations:
+      required: true
