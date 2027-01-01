@@ -1,6 +1,4 @@
 import os from 'node:os';
-import { EC2Client } from '@aws-sdk/client-ec2';
-import { IAMClient } from '@aws-sdk/client-iam';
 import { S3Client } from '@aws-sdk/client-s3';
 import type { Config } from './config.ts';
 
@@ -23,11 +21,18 @@ export function createClients({ endpoint, credentials }: Pick<Config, 'endpoint'
       connectionTimeout: 3000,
     },
   };
+  const iam = perRegion(async (region) => {
+    const { IAMClient } = await import('@aws-sdk/client-iam');
+    return new IAMClient({ ...options, region });
+  });
   return {
     /** IAM is one global service, which AWS runs in us-east-1. */
-    iam: new IAMClient({ ...options, region: 'us-east-1' }),
+    iam: () => iam('us-east-1'),
     s3: perRegion((region) => new S3Client({ ...options, region, forcePathStyle: true })),
-    ec2: perRegion((region) => new EC2Client({ ...options, region })),
+    ec2: perRegion(async (region) => {
+      const { EC2Client } = await import('@aws-sdk/client-ec2');
+      return new EC2Client({ ...options, region });
+    }),
   };
 }
 

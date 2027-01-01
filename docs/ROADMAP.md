@@ -20,7 +20,8 @@ Updated: 2027-01-01
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
   - Cloudscape makes the first load large: about 413 kB of JS and 223 kB of CSS, gzipped.
-  - The EC2 SDK client is large: the idle server grew from about 135 MB to 204 MB.
+  - The EC2 SDK client is large. It loads on first use: the idle server needs about 131 MB, and 196 MB
+    once EC2 or VPC was opened.
   - Floci runs as a non-root user and may be denied the Docker socket. S3 does not need the socket;
     Docker-backed services such as EC2, Lambda and RDS do.
   - `compose.yaml` publishes only port 4566. RDS endpoints (7001-7099) need more ports in Phase 8.
