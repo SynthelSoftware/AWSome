@@ -282,8 +282,7 @@ function describe(
     $process_person_profile: false,
     $geoip_disable: true,
     os: systems[process.platform] ?? 'other',
-    // Windows 10 and 11 differ only in the third part. Elsewhere it says more than needed.
-    os_version: shortVersion(os.release(), process.platform === 'win32' ? 3 : 2),
+    os_version: systemVersion(process.platform, os.release()),
     arch: process.arch === 'x64' || process.arch === 'arm64' ? process.arch : 'other',
     cpu_cores:
       cpus <= 2 ? '1-2' : cpus <= 4 ? '3-4' : cpus <= 8 ? '5-8' : cpus <= 16 ? '9-16' : '17+',
@@ -322,6 +321,15 @@ function describe(
       return event('operation_failed', { service, operation, code, count });
     }),
   ];
+}
+
+/** The version that people know, as far as the kernel tells it. */
+export function systemVersion(platform: NodeJS.Platform, kernel: string): string | undefined {
+  // Darwin 20 to 24 are macOS 11 to 15, and Darwin 25 is macOS 26.
+  const darwin = Number.parseInt(kernel);
+  if (platform === 'darwin') return String(darwin < 25 ? darwin - 9 : darwin + 1);
+  // Windows 10 and 11 differ only in the third part. Elsewhere it says more than needed.
+  return shortVersion(kernel, platform === 'win32' ? 3 : 2);
 }
 
 const shortVersion = (text: string | undefined, parts = 3) =>

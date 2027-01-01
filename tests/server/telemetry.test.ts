@@ -7,7 +7,11 @@ import { afterEach, beforeEach, expect, test, vi } from 'vitest';
 import { identity } from '@awsome/shared';
 import { createApp } from '../../apps/server/src/app.ts';
 import { trustEndpoint } from '../../apps/server/src/endpoint.ts';
-import { createTelemetry, telemetryTarget } from '../../apps/server/src/telemetry.ts';
+import {
+  createTelemetry,
+  systemVersion,
+  telemetryTarget,
+} from '../../apps/server/src/telemetry.ts';
 
 interface Sent {
   uuid: string;
@@ -223,4 +227,11 @@ test('the API changes the choice and counts operations without their contents', 
       properties: expect.objectContaining({ operation: 'ListBuckets', code: 'ECONNREFUSED' }),
     }),
   );
+});
+
+test('names system versions as people know them', () => {
+  expect(systemVersion('darwin', '22.6.0')).toBe('13');
+  expect(systemVersion('darwin', '25.1.0')).toBe('26');
+  expect(systemVersion('win32', '10.0.26100')).toBe('10.0.26100');
+  expect(systemVersion('linux', '6.8.0-49-generic')).toBe('6.8');
 });
