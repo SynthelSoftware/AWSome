@@ -3,5 +3,6 @@
 ## Unreleased
 
 - Console shell with region selector, search, themes and live emulator status.
-- Server API to list, create and delete S3 buckets. There are no S3 pages yet.
+- S3: list, create and delete buckets.
+- Services menu, favorites and recently visited services.
 - Capability report, `npm run doctor` and single-process production mode.

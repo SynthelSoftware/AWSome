@@ -86,6 +86,7 @@ Available now:
 - `npm run dev`: API on port 3000 and web app on http://localhost:5173
 - `npm run typecheck`, `npm run lint`, `npm test`, `npm run build`
 - `npm run test:integration`: needs Floci running
+- `npm run test:e2e`: browser tests, needs a build, Floci and installed Google Chrome
 - `npm run test:smoke`: production startup check, needs `npm run build` first
 - `npm start`: production mode, API and built web app on http://localhost:3000
 - `npm run doctor`: diagnose setup problems

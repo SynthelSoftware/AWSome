@@ -4,12 +4,13 @@
 
 Updated: 2027-01-01
 
-- **Approved phase:** 0B, in progress. Phase 1 is not approved.
-- **Completed:** Phase 0A, and every Phase 0B item that does not need the S3 screenshots.
-- **Blocked:** S3 pages. The reference screenshots are not in `/reference` yet.
-- **Failed tests:** none. 78 unit and 4 integration tests pass, and the smoke test passes.
+- **Approved phase:** 0B, built and awaiting review. Phase 1 is not approved.
+- **Completed:** Phase 0A and everything in Phase 0B except the code of conduct.
+- **In progress:** nothing.
+- **Failed tests:** none. 80 unit, 4 integration and 8 browser tests pass, and the smoke test passes.
 - **Not verified:** CI has never run because nothing is pushed, so Windows and Linux are untested.
-  Accessibility has had no automated check.
+  The S3 pages have not been compared with the real console: they follow the public AWS
+  documentation because reference screenshots were not available.
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
   - Cloudscape makes the first load large: about 365 kB of JS and 223 kB of CSS, gzipped.
@@ -20,9 +21,10 @@ Updated: 2027-01-01
   - Public home is the company GitHub organization, https://github.com/SynthelSoftware (decided
     2027-01-01). Creating the repository, pushing and publishing each still need separate approval.
   - Hosts named with `--allow-endpoint` must still resolve to a private or loopback address.
+  - The bucket list selects one bucket at a time, like AWS.
+  - Browser tests use installed Google Chrome. Playwright's own browser does not support macOS 13.
   - Node.js runs the server's TypeScript directly, so the server has no build step yet.
-- **Next action:** user adds the S3 screenshots, then build the bucket list, create and delete pages
-  with Playwright tests.
+- **Next action:** user reviews Phase 0B, then approves Phase 1.
 
 ## Phase 0A: Foundation
 
@@ -48,13 +50,13 @@ Stop for review afterwards.
 
 Stop for review afterwards.
 
-- [ ] Reference screenshots for S3 received
+- [ ] Compare the S3 pages with reference screenshots (user chose to build from AWS documentation)
 - [x] Operation registry, requiring a region with every request
 - [x] AWS SDK error normalization
-- [ ] Services menu, recently visited and favourite services (need a first service to list)
+- [x] Services menu, recently visited and favourite services
 - [x] S3 bucket list, create and delete: server API and integration tests against Floci
-- [ ] S3 bucket list, create and delete: pages
-- [ ] Playwright tests and automated accessibility check for those pages
+- [x] S3 bucket list, create and delete: pages
+- [x] Playwright tests and automated accessibility check for those pages
 - [x] Capability endpoint
 - [x] Doctor command
 - [x] Production single-process serving
