@@ -33,8 +33,8 @@ export interface UpdateStatus {
 /** Something newer than what runs now. */
 export interface AvailableUpdate {
   name: 'AWSome' | 'Floci';
-  /** Such as "3 changes" or "2.8.0 to 2.9.0". */
-  details: string;
+  /** The new version. AWSome has none before its first release. */
+  version?: string;
 }
 
 export type ConnectionStatus =

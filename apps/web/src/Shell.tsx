@@ -38,8 +38,9 @@ export function Shell() {
   const { isDark, setTheme } = useTheme();
   const [, visit] = useRecentServices();
   const [userName, setUserName] = usePreference('userName');
-  const [updating, setUpdating] = useState(false);
+  const [updating, setUpdating] = useState<string>();
   const updates = useAvailableUpdates().data ?? [];
+  const updateTitle = `Update (${updates.map(({ name, version }) => (version ? `${name} ${version}` : name)).join(', ')})`;
   const [panel, setPanel] = useState<Panel>();
   const [panelOpen, setPanelOpen] = useState(true);
   const crumbs = useMatches().flatMap(({ pathname: path, handle, params }) => {
@@ -128,17 +129,15 @@ export function Shell() {
                   ? [
                       {
                         id: 'update',
-                        text: 'Update',
-                        secondaryText: updates
-                          .map(({ name, details }) => `${name}: ${details}`)
-                          .join(', '),
+                        text: updateTitle,
                         iconName: 'download' as const,
                       },
                     ]
                   : []),
                 { id: 'settings', text: 'Settings', href: '/settings' },
               ],
-              onItemClick: ({ detail }) => setUpdating(detail.id === 'update'),
+              onItemClick: ({ detail }) =>
+                setUpdating(detail.id === 'update' ? updateTitle : undefined),
               onItemFollow: follow,
             },
           ]}
@@ -153,7 +152,7 @@ export function Shell() {
         />
       </header>
       {userName === null && <Welcome onDone={setUserName} />}
-      {updating && <UpdateDialog updates={updates} onClose={() => setUpdating(false)} />}
+      {updating && <UpdateDialog title={updating} onClose={() => setUpdating(undefined)} />}
       <AppLayout
         headerSelector="#top-navigation"
         footerSelector="#footer"
@@ -234,7 +233,7 @@ export function Shell() {
       <footer id="footer" style={{ backgroundColor: isDark ? '#161d26' : '#ffffff' }}>
         {pathname === '/' && (
           <Box padding={{ horizontal: 'l', vertical: 's' }} color="text-body-secondary">
-            Unofficial. Not affiliated with Amazon Web Services.
+            Not affiliated with Amazon Web Services.
           </Box>
         )}
       </footer>

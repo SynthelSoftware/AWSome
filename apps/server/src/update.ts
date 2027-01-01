@@ -100,9 +100,9 @@ export function createUpdater({ development, restart, run = runHere }: Options) 
       note('Floci was not updated, because it was not started with "docker compose up" here.');
       return;
     }
-    await compose(['pull', '--quiet', 'floci'], 15);
+    await compose(['pull', '--quiet', 'guard', 'floci'], 15);
     // Replaces the container only when the version or its settings changed. The volume stays.
-    await compose(['up', '--detach', 'floci'], 5);
+    await compose(['up', '--detach', 'guard'], 5); // Starts Floci too.
     note('Floci is the newest version that was tested with AWSome.');
   }
 
@@ -143,16 +143,16 @@ export function createUpdater({ development, restart, run = runHere }: Options) 
         )?.[1]
       : await ask('docker', ['compose', 'config', '--images', 'floci']);
     if (!wanted || wanted === current) return [];
-    const version = (image: string) => image.split(':').at(-1);
-    return [{ name: 'Floci', details: `${version(current)} to ${version(wanted)}` }];
+    const version = (image: string) => /:([^@]+)/.exec(image)?.[1];
+    const to = version(wanted);
+    return [{ name: 'Floci', ...(to && { version: to }) }];
   }
 
   async function check(): Promise<AvailableUpdate[]> {
     // Without internet, Git or Docker nothing can be updated, so nothing is offered.
     const changes = await newCode().catch(() => 0);
     const floci = await newFloci(changes).catch(() => []);
-    const details = changes === 1 ? '1 change' : `${changes} changes`;
-    return [...(changes ? [{ name: 'AWSome' as const, details }] : []), ...floci];
+    return [...(changes ? [{ name: 'AWSome' as const }] : []), ...floci];
   }
   let checked: { at: number; updates: Promise<AvailableUpdate[]> } | undefined;
 

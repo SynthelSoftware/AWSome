@@ -136,14 +136,11 @@ test('shows the progress and the result of an update', async ({ page }) => {
   await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeVisible();
   await expect(page.getByRole('menuitem', { name: /Update/ })).toHaveCount(0);
 
-  updates = [
-    { name: 'AWSome', details: '3 changes' },
-    { name: 'Floci', details: '2.8.0 to 2.9.0' },
-  ];
+  updates = [{ name: 'AWSome' }, { name: 'Floci', version: '2.9.0' }];
   await page.reload();
   await button(page, 'Account menu of Tester, update available').click();
   const item = page.getByRole('menuitem', { name: /^Update/ });
-  await expect(item).toContainText('AWSome: 3 changes, Floci: 2.8.0 to 2.9.0');
+  await expect(item).toHaveText('Update (AWSome, Floci 2.9.0)');
   await expectAccessible(page);
   await item.click();
   const dialog = page.getByRole('dialog');

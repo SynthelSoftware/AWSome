@@ -1,4 +1,4 @@
-import type { AvailableUpdate, UpdateStatus } from '@awsome/shared';
+import type { UpdateStatus } from '@awsome/shared';
 import Alert from '@cloudscape-design/components/alert';
 import Box from '@cloudscape-design/components/box';
 import Button from '@cloudscape-design/components/button';
@@ -12,10 +12,11 @@ import { ErrorAlert } from './ErrorAlert.tsx';
 
 /** Updates AWSome and Floci. The server does the work, so closing this does not stop it. */
 interface Props {
-  updates: AvailableUpdate[];
+  /** Names what is updated. */
+  title: string;
   onClose: () => void;
 }
-export function UpdateDialog({ updates, onClose }: Props) {
+export function UpdateDialog({ title, onClose }: Props) {
   const queryClient = useQueryClient();
   // The new server knows nothing about the update, so the last result is kept here.
   const [result, setResult] = useState<UpdateStatus>();
@@ -43,7 +44,7 @@ export function UpdateDialog({ updates, onClose }: Props) {
   return (
     <Modal
       visible
-      header="Update"
+      header={title}
       closeAriaLabel="Close"
       onDismiss={onClose}
       footer={
@@ -74,22 +75,10 @@ export function UpdateDialog({ updates, onClose }: Props) {
     >
       <SpaceBetween size="m">
         {!running && !result && (
-          <SpaceBetween size="m">
-            <div>
-              {updates.map(({ name, details }) => (
-                <div key={name}>
-                  {name}{' '}
-                  <Box variant="span" color="text-body-secondary">
-                    {details}
-                  </Box>
-                </div>
-              ))}
-            </div>
-            <Alert type="warning" header="This restarts what is updated">
-              Save your work first. AWSome and programs that use the emulator stop for a moment.
-              Your data in Floci stays. The update needs the internet and can take a few minutes.
-            </Alert>
-          </SpaceBetween>
+          <Alert type="warning" header="This restarts what is updated">
+            Save your work first. AWSome and programs that use the emulator stop for a moment. Your
+            data in Floci stays. The update needs the internet and can take a few minutes.
+          </Alert>
         )}
         {start.isError && <ErrorAlert header="The update did not start" error={start.error} />}
         <div aria-live="polite">
