@@ -1,10 +1,15 @@
 # Changelog
 
 All notable changes are listed here. The format is based on
-[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions will follow
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
 [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
+
+## [0.1.0] - 2027-01-01
+
+First release. It is an early version: the security review was done by its own author, and browsers other
+than Chrome were not tested.
 
 ### Added
 
@@ -23,7 +28,7 @@ All notable changes are listed here. The format is based on
 - RDS, API Gateway and CloudFormation: databases and snapshots, REST and HTTP APIs, and stacks.
 - Updates of AWSome and Floci from the account menu, shown only when there are some.
 - All 34 standard AWS Regions, with the local time of each.
-- One package for npm, pnpm, Yarn, Bun and Homebrew, whose command starts everything. Not published yet.
+- One package for npm, pnpm, Yarn, Bun and Homebrew, whose command starts everything.
 - Services menu, favorites and recently visited services.
 - Capability report, `npm run doctor` and single-process production mode.
 

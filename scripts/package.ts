@@ -53,7 +53,10 @@ npx ${identity.packageName}
 \`\`\`
 
 This starts the emulator and opens the console at http://localhost:3000. It needs Node.js 22.18 or newer
-and Docker. \`awsome --help\` lists all options.
+and Docker. \`awsome stop\` stops the emulator, and \`awsome --help\` lists all options.
+
+The emulator controls your Docker engine, so that it can run functions, instances and databases. Run only
+code you trust in it. There is no sign-in: every program on this computer can use the console.
 
 Documentation, security notes and source code: ${identity.repositoryUrl}
 

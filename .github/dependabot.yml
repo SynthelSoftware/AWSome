@@ -11,6 +11,9 @@ updates:
       # Held until typescript-eslint supports newer versions.
       - dependency-name: typescript
         update-types: ['version-update:semver-major', 'version-update:semver-minor']
+      # Follows the Node.js version that the project uses.
+      - dependency-name: '@types/node'
+        update-types: ['version-update:semver-major']
   # These are pinned by hash, so they need help to stay up to date.
   - package-ecosystem: github-actions
     directory: /
@@ -20,3 +23,7 @@ updates:
     directory: /
     schedule:
       interval: monthly
+    ignore:
+      # Moves together with the oldest supported Node.js.
+      - dependency-name: node
+        update-types: ['version-update:semver-major']
