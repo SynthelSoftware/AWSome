@@ -1,4 +1,5 @@
 export * from './api.ts';
+export * from './base64.ts';
 export * from './cli.ts';
 export * from './ec2.ts';
 export * from './iam.ts';

@@ -13,6 +13,11 @@ import {
   type Subnet,
   type Tag,
   type Vpc,
+  type Image,
+  type Instance,
+  type KeyPair,
+  type Snapshot,
+  type Volume,
 } from '@awsome/shared';
 import { useQuery } from '@tanstack/react-query';
 import { callAws } from '../../api.ts';
@@ -51,6 +56,11 @@ interface Resources {
   address: Address;
   securityGroup: SecurityGroup;
   networkAcl: NetworkAcl;
+  instance: Instance;
+  volume: Volume;
+  snapshot: Snapshot;
+  image: Image;
+  keyPair: KeyPair;
 }
 export type Kind = keyof Resources;
 /** Id and Name are added here, so every kind can be listed and linked the same way. */
@@ -68,6 +78,8 @@ interface KindInfo {
   remove: Ec2Operation;
   type: Ec2ResourceType;
   path: string;
+  /** The service whose pages show it. VPC when left out. */
+  service?: 'ec2';
   title: string;
   singular: string;
   plural: string;
@@ -177,9 +189,80 @@ export const kinds: Record<Kind, KindInfo> = {
     singular: 'network ACL',
     plural: 'network ACLs',
   },
+  instance: {
+    describe: 'DescribeInstances',
+    list: 'Reservations',
+    id: 'InstanceId',
+    idFilter: 'instance-id',
+    vpcFilter: 'vpc-id',
+    remove: 'TerminateInstances',
+    type: 'instance',
+    path: 'instances',
+    service: 'ec2',
+    title: 'Instances',
+    singular: 'instance',
+    plural: 'instances',
+  },
+  volume: {
+    describe: 'DescribeVolumes',
+    list: 'Volumes',
+    id: 'VolumeId',
+    idFilter: 'volume-id',
+    vpcFilter: '',
+    remove: 'DeleteVolume',
+    type: 'volume',
+    path: 'volumes',
+    service: 'ec2',
+    title: 'Volumes',
+    singular: 'volume',
+    plural: 'volumes',
+  },
+  snapshot: {
+    describe: 'DescribeSnapshots',
+    list: 'Snapshots',
+    id: 'SnapshotId',
+    idFilter: 'snapshot-id',
+    vpcFilter: '',
+    remove: 'DeleteSnapshot',
+    type: 'snapshot',
+    path: 'snapshots',
+    service: 'ec2',
+    title: 'Snapshots',
+    singular: 'snapshot',
+    plural: 'snapshots',
+  },
+  image: {
+    describe: 'DescribeImages',
+    list: 'Images',
+    id: 'ImageId',
+    idFilter: 'image-id',
+    vpcFilter: '',
+    remove: 'DeregisterImage',
+    type: 'image',
+    path: 'images',
+    service: 'ec2',
+    title: 'Amazon Machine Images (AMIs)',
+    singular: 'AMI',
+    plural: 'AMIs',
+  },
+  keyPair: {
+    describe: 'DescribeKeyPairs',
+    list: 'KeyPairs',
+    id: 'KeyPairId',
+    idFilter: 'key-pair-id',
+    vpcFilter: '',
+    remove: 'DeleteKeyPair',
+    type: 'key-pair',
+    path: 'key-pairs',
+    service: 'ec2',
+    title: 'Key pairs',
+    singular: 'key pair',
+    plural: 'key pairs',
+  },
 };
 
-export const pathOf = (kind: Kind, id: string) => `/vpc/${kinds[kind].path}/${id}`;
+export const pathOf = (kind: Kind, id: string) =>
+  `/${kinds[kind].service ?? 'vpc'}/${kinds[kind].path}/${id}`;
 export const nameTag = (tags: Tag[] | undefined) =>
   tags?.find(({ Key }) => Key === 'Name')?.Value ?? '';
 
@@ -208,12 +291,24 @@ async function describe<K extends Kind>(
       {
         // The one operation with a name of its own for filters.
         ...(filters && { [kind === 'natGateway' ? 'Filter' : 'Filters']: filters }),
+        // Without this, AWS also lists every public snapshot.
+        ...(kind === 'snapshot' && { OwnerIds: ['self'] }),
         ...(NextToken && { NextToken }),
       },
       signal,
     );
-    for (const item of (page[list] ?? []) as (Record<string, unknown> & { Tags?: Tag[] })[]) {
-      items.push({ ...item, Id: item[id], Name: nameTag(item.Tags) } as unknown as Resource<K>);
+    const found = (page[list] ?? []) as Record<string, unknown>[];
+    const flat =
+      kind === 'instance'
+        ? found.flatMap(({ OwnerId, Instances }) =>
+            (Instances as object[]).map((instance) => ({ ...instance, OwnerId })),
+          )
+        : found;
+    for (const item of flat as (Record<string, unknown> & { Tags?: Tag[] })[]) {
+      // These two have a name of their own.
+      const own = kind === 'keyPair' ? item.KeyName : kind === 'image' ? item.Name : undefined;
+      const Name = own ?? nameTag(item.Tags);
+      items.push({ ...item, Id: item[id], Name } as unknown as Resource<K>);
     }
     NextToken = page.NextToken;
   } while (NextToken);
@@ -221,7 +316,12 @@ async function describe<K extends Kind>(
 }
 
 const changing = (items: object[] | undefined) =>
-  items?.some((item) => 'State' in item && /^(pending|deleting)$/.test(String(item.State)));
+  items?.some((item) => {
+    const state = 'State' in item ? (item.State as string | { Name: string }) : '';
+    return /^(pending|creating|stopping|shutting-down|deleting)$/.test(
+      typeof state === 'string' ? state : state.Name,
+    );
+  });
 
 /** All resources of a kind in the Region, or only those a filter finds. */
 export function useResources<K extends Kind>(
@@ -272,6 +372,9 @@ export function whyNotDelete(kind: Kind, item: Resource<Kind>): string | undefin
     const { IsDefault, Associations } = item as Resource<'networkAcl'>;
     if (IsDefault) return 'The default network ACL is deleted with its VPC.';
     if (Associations?.length) return 'Give its subnets another network ACL first.';
+  }
+  if (kind === 'volume' && (item as Resource<'volume'>).State === 'in-use') {
+    return 'Detach the volume from its instance first.';
   }
   if (kind === 'address' && (item as Resource<'address'>).AssociationId) {
     return 'The address is in use.';

@@ -110,6 +110,46 @@ async function removeVpcs(prefix: string) {
   for (const { AllocationId } of Addresses) await callEc2('ReleaseAddress', { AllocationId });
 }
 
+/** Removes instances, volumes, snapshots, images and key pairs named after the test. */
+async function removeEc2(prefix: string) {
+  const named = { Filters: [{ Name: 'tag:Name', Values: [`${prefix}*`] }] };
+  const { Reservations = [] } = await callEc2('DescribeInstances', named);
+  const instances = Reservations.flatMap(({ Instances = [] }) => Instances);
+  const InstanceIds = instances.map(({ InstanceId }) => InstanceId);
+  if (InstanceIds.length) await callEc2('TerminateInstances', { InstanceIds });
+  const { Images = [] } = await callEc2('DescribeImages', { Owners: ['self'] });
+  for (const { ImageId, Name } of Images) {
+    if (Name?.startsWith(prefix)) await callEc2('DeregisterImage', { ImageId });
+  }
+  // Floci ignores a filter by tag here, and other tests run at the same time.
+  const { Snapshots = [] } = await callEc2('DescribeSnapshots', { OwnerIds: ['self'] });
+  for (const { SnapshotId, Tags } of Snapshots) {
+    if (Tags?.some(({ Key, Value }) => Key === 'Name' && Value.startsWith(prefix))) {
+      await callEc2('DeleteSnapshot', { SnapshotId });
+    }
+  }
+  await expect
+    .poll(
+      async () => {
+        const { Volumes = [] } = await callEc2('DescribeVolumes', named);
+        for (const { VolumeId } of Volumes) await callEc2('DeleteVolume', { VolumeId });
+        // The group the launch page made can go once its instance is gone.
+        for (const { GroupId, GroupName } of instances.flatMap((one) => one.SecurityGroups ?? [])) {
+          if (GroupName.startsWith('launch-wizard-')) {
+            await callEc2('DeleteSecurityGroup', { GroupId });
+          }
+        }
+        return Volumes.length;
+      },
+      { timeout: 40_000, intervals: [1000] },
+    )
+    .toBe(0);
+  const { KeyPairs = [] } = await callEc2('DescribeKeyPairs', {});
+  for (const { KeyPairId, KeyName } of KeyPairs) {
+    if (KeyName.startsWith(prefix)) await callEc2('DeleteKeyPair', { KeyPairId });
+  }
+}
+
 /** Deletes every user, group, role and policy whose name begins with the test's own name. */
 async function removeIam(prefix: string) {
   const mine = (name: string) => name.startsWith(prefix);
@@ -190,6 +230,7 @@ export const test = base.extend<{
   bucket: string;
   iamName: string;
   vpcName: string;
+  ec2Name: string;
 }>({
   // eslint-disable-next-line no-empty-pattern
   vpcName: async ({}, use) => {
@@ -197,6 +238,15 @@ export const test = base.extend<{
     await use(name);
     await removeVpcs(name);
   },
+  ec2Name: [
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use) => {
+      const name = `awsome-e2e-${randomUUID().slice(0, 8)}`;
+      await use(name);
+      await removeEc2(name);
+    },
+    { timeout: 60_000 },
+  ],
   // eslint-disable-next-line no-empty-pattern
   iamName: async ({}, use) => {
     const name = `awsome-e2e-${randomUUID().slice(0, 8)}`;

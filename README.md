@@ -28,9 +28,10 @@ AWSome is an open-source web console for AWS emulators. It runs on your own mach
 | **S3**  | Browse buckets and folders, upload and download files, restore versions, and edit tags, encryption, public access, policies, CORS and lifecycle rules |
 | **IAM** | Manage users, groups, roles, access keys and policies, with a check that explains mistakes in a policy                                                |
 | **VPC** | Build subnets, route tables, gateways, security groups and network ACLs, and see how they connect in a resource map                                   |
+| **EC2** | Launch, stop, resize and terminate instances, and manage images, volumes, snapshots and key pairs                                                     |
 
-EC2 and EBS are being built now. Load balancing, Auto Scaling, Lambda, CloudWatch, DynamoDB, SQS, SNS, RDS,
-API Gateway and CloudFormation follow on the [roadmap](docs/ROADMAP.md).
+Load balancing, Auto Scaling, Lambda, CloudWatch, DynamoDB, SQS, SNS, RDS,
+API Gateway and CloudFormation are next on the [roadmap](docs/ROADMAP.md).
 
 AWSome is in early development. The reference emulator is [Floci](https://github.com/floci-io/floci).
 

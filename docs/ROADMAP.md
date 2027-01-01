@@ -5,10 +5,9 @@
 Updated: 2027-01-01
 
 - **Approved phases:** 4 to 8, in order, with a report after each.
-- **Completed:** Phases 0A, 0B, 1, 2 and 3.
-- **In progress:** Phase 4. Key pairs, AMIs, volumes and snapshots were tried against Floci.
-  Launching instances was not.
-- **Failed tests:** none. 138 unit, 28 integration and 65 browser tests pass, and the smoke test passes.
+- **Completed:** Phases 0A, 0B, 1, 2, 3 and 4.
+- **Next action:** Phase 5, Elastic Load Balancing and Auto Scaling.
+- **Failed tests:** none. 138 unit, 31 integration and 73 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
@@ -19,7 +18,7 @@ Updated: 2027-01-01
   - NAT gateway states other than available: Floci creates and deletes them at once.
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
-  - Cloudscape makes the first load large: about 413 kB of JS and 223 kB of CSS, gzipped.
+  - Cloudscape makes the first load large: about 431 kB of JS and 223 kB of CSS, gzipped.
   - The EC2 SDK client is large. It loads on first use: the idle server needs about 131 MB, and 196 MB
     once EC2 or VPC was opened.
   - Floci runs as a non-root user and may be denied the Docker socket. S3 does not need the socket;
@@ -172,21 +171,29 @@ colors and notice.
 
 ## Phase 4: EC2 and EBS
 
-- [ ] Launch wizard.
-- [ ] Instance list.
-- [ ] Instance details.
-- [ ] Instance states.
-- [ ] Key pairs.
-- [ ] AMIs.
-- [ ] Volumes.
-- [ ] Snapshots.
-- [ ] Elastic IPs.
-- [ ] User data.
-- [ ] Integration tests.
-- [ ] Playwright workflows.
-- [ ] Performance report.
+- [x] Launch wizard.
+- [x] Instance list.
+- [x] Instance details.
+- [x] Instance states.
+- [x] Key pairs.
+- [x] AMIs.
+- [x] Volumes.
+- [x] Snapshots.
+- [x] Elastic IPs.
+- [x] User data.
+- [x] Integration tests.
+- [x] Playwright workflows.
+- [x] Performance report.
 
-Stop for review afterwards.
+Results on 2027-01-01, on a Mac with Colima: a launch request took about 20 ms and the Alpine instance
+ran within seconds. The idle server needs 131 MB, and 196 MB after EC2 was opened. The first load is
+431 kB of JavaScript, gzipped; EC2 pages load only when opened.
+
+Not offered: connecting to an instance from the browser, more than one volume at launch (attach them
+afterwards), instance profiles, spot instances, IPv6, and termination protection, which Floci ignores.
+Only Alpine was launched. Other images are downloaded by Floci at their first launch.
+
+## Chosen services
 
 The services were chosen by the owner on 2027-01-01: IAM, VPC, EC2, Elastic Load Balancing, Auto
 Scaling, S3, EBS, RDS, DynamoDB, Lambda, API Gateway, SQS, SNS, CloudWatch and CloudFormation.

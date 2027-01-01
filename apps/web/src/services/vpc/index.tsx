@@ -72,6 +72,11 @@ export const vpc: ServiceDefinition = {
       async () => (await import('./Lists.tsx')).AddressList,
       help,
     ),
+    page(
+      'associate-address',
+      'Associate Elastic IP address',
+      async () => (await import('../ec2/Edit.tsx')).AssociateAddress,
+    ),
     resource(
       'vpcs',
       'Your VPCs',

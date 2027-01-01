@@ -25,6 +25,15 @@ interface ListProps {
 
 const states: Record<string, StatusIndicatorProps.Type> = {
   available: 'success',
+  running: 'success',
+  'in-use': 'success',
+  completed: 'success',
+  ok: 'success',
+  creating: 'in-progress',
+  stopping: 'in-progress',
+  'shutting-down': 'in-progress',
+  stopped: 'stopped',
+  terminated: 'stopped',
   active: 'success',
   pending: 'in-progress',
   deleting: 'in-progress',
@@ -47,7 +56,8 @@ function columnsFor<K extends Kind>(
   const ofVpc: Column<Resource<K>> = {
     id: 'vpc',
     header: 'VPC',
-    cell: (item) => ('VpcId' in item ? <ResourceLink kind="vpc" id={item.VpcId} /> : '-'),
+    cell: (item) =>
+      'VpcId' in item && item.VpcId ? <ResourceLink kind="vpc" id={item.VpcId} /> : '-',
   };
   return [
     { id: 'name', header: 'Name', cell: ({ Name }) => Name || '-', sortingField: 'Name' },
@@ -70,19 +80,29 @@ interface ResourceListProps<K extends Kind> extends ListProps {
   description: string;
   columns: Column<Resource<K>>[];
   panel: (id: string) => ReactNode;
+  /** Shown instead of the button that opens the page for creating one. */
+  create?: ReactNode;
+  /** Shown before the "Actions" menu. */
+  actions?: (selected: Resource<K>[]) => ReactNode;
+  filters?: ReactNode;
+  /** Leaves out some, according to the filters. */
+  accept?: (item: Resource<K>) => boolean;
 }
-function ResourceList<K extends Kind>(props: ResourceListProps<K>) {
+export function ResourceList<K extends Kind>(props: ResourceListProps<K>) {
   const { kind, vpcId, description, columns, panel } = props;
-  const { title, singular, plural, type } = kinds[kind];
+  const { title, singular, plural, type, service = 'vpc' } = kinds[kind];
+  const query = useInVpc(kind, vpcId);
+  const { accept } = props;
   return (
     <ResourceTable
-      id={`vpc.${kinds[kind].path}`}
+      id={`${service}.${kinds[kind].path}`}
+      filters={props.filters}
       fullPage={vpcId === undefined}
       title={title}
       description={description}
       singular={singular}
       plural={plural}
-      query={useInVpc(kind, vpcId)}
+      query={accept ? ({ ...query, data: query.data?.filter(accept) } as typeof query) : query}
       keyOf={({ Id }) => Id}
       nameOf={label}
       selection="multi"
@@ -90,13 +110,16 @@ function ResourceList<K extends Kind>(props: ResourceListProps<K>) {
       columns={columnsFor(kind, columns, vpcId)}
       actions={(selected) => (
         <>
+          {props.actions?.(selected)}
           <ResourceActions kind={kind} items={selected} />
-          <LinkButton
-            primary={vpcId === undefined}
-            href={`/vpc/create-${type === 'natgateway' ? 'nat-gateway' : type}${vpcId ? `?vpc=${vpcId}` : ''}`}
-          >
-            {`Create ${singular}`}
-          </LinkButton>
+          {props.create ?? (
+            <LinkButton
+              primary={vpcId === undefined}
+              href={`/${service}/create-${type === 'natgateway' ? 'nat-gateway' : type}${vpcId ? `?vpc=${vpcId}` : ''}`}
+            >
+              {`Create ${singular}`}
+            </LinkButton>
+          )}
         </>
       )}
     />
@@ -294,6 +317,23 @@ export const AddressList = () => (
           You give up <b>{selected.map(({ PublicIp }) => PublicIp).join(', ')}</b> and may not get
           the same address again.
         </VpcAction>
+        <VpcAction
+          button="Disassociate"
+          disabled={selected.length !== 1 || !selected[0]!.InstanceId}
+          title="Disassociate Elastic IP address?"
+          commands={selected.flatMap(({ AssociationId }) =>
+            AssociationId ? [command('DisassociateAddress', { AssociationId })] : [],
+          )}
+          success="Successfully disassociated the Elastic IP address."
+        >
+          <b>{selected[0]?.InstanceId}</b> can no longer be reached at{' '}
+          <b>{selected[0]?.PublicIp}</b>.
+        </VpcAction>
+        {selected.length === 1 && !selected[0]!.AssociationId && (
+          <LinkButton href={`/vpc/associate-address?address=${selected[0]!.Id}`}>
+            Associate
+          </LinkButton>
+        )}
         <AllocateAddress />
       </>
     )}

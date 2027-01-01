@@ -39,6 +39,8 @@ interface PageProps<K extends Kind> {
   kind: K;
   summary: (item: Resource<K>) => { label: string; value: ReactNode }[];
   tabs: (item: Resource<K>) => TabsProps.Tab[];
+  /** Shown before the "Actions" menu. */
+  actions?: (item: Resource<K>) => ReactNode;
   /** Set when shown in the panel below a list, otherwise taken from the address. */
   id: string | undefined;
 }
@@ -46,12 +48,18 @@ export interface PanelProps {
   id?: string;
 }
 /** The detail page every kind shares: summary, its own tabs, tags, and deletion. */
-function ResourceDetail<K extends Kind>({ kind, summary, tabs, id: shown }: PageProps<K>) {
+export function ResourceDetail<K extends Kind>({
+  kind,
+  summary,
+  tabs,
+  actions,
+  id: shown,
+}: PageProps<K>) {
   const params = useParams();
   const id = shown ?? params.id!;
   const navigate = useNavigate();
   const [region] = useRegion();
-  const { singular, path, type } = kinds[kind];
+  const { singular, path, type, service = 'vpc' } = kinds[kind];
   return (
     <Load query={useResource(kind, id)} what={singular}>
       {(item) => {
@@ -71,11 +79,14 @@ function ResourceDetail<K extends Kind>({ kind, summary, tabs, id: shown }: Page
             arn={owner && `arn:aws:ec2:${region}:${owner}:${type}/${id}`}
             summary={summary(item)}
             actions={
-              <ResourceActions
-                kind={kind}
-                items={[item]}
-                onDeleted={() => navigate(`/vpc/${path}`)}
-              />
+              <>
+                {actions?.(item)}
+                <ResourceActions
+                  kind={kind}
+                  items={[item]}
+                  onDeleted={() => navigate(`/${service}/${path}`)}
+                />
+              </>
             }
             tabs={[...tabs(item), tagsTab(item.Tags, pathOf(kind, id))]}
           />

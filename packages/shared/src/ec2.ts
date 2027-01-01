@@ -11,6 +11,12 @@ const NatGatewayId = id('nat', 'a NAT gateway');
 const GroupId = id('sg', 'a security group');
 const NetworkAclId = id('acl', 'a network ACL');
 const AllocationId = id('eipalloc', 'an Elastic IP address');
+const InstanceId = id('i', 'an instance');
+const VolumeId = id('vol', 'a volume');
+const SnapshotId = id('snap', 'a snapshot');
+const KeyPairId = id('key', 'a key pair');
+/** The emulator's own images have readable IDs, such as ami-alpine. */
+const ImageId = z.string().regex(/^ami-[a-z0-9-]{1,64}$/, 'Choose an AMI.');
 const AssociationId = z.string().regex(/^(rtb|acl)assoc-[0-9a-f]{8,17}$/, 'Unknown association.');
 
 const ipv4 = z.cidrv4('Enter an IPv4 CIDR block, such as 10.0.0.0/16.');
@@ -30,7 +36,12 @@ export type Ec2ResourceType =
   | 'natgateway'
   | 'elastic-ip'
   | 'security-group'
-  | 'network-acl';
+  | 'network-acl'
+  | 'instance'
+  | 'volume'
+  | 'snapshot'
+  | 'image'
+  | 'key-pair';
 const tagsFor = (type: Ec2ResourceType) =>
   z
     .array(z.strictObject({ ResourceType: z.literal(type), Tags: ec2Tags.min(1) }))
@@ -46,6 +57,85 @@ const filters = z
   )
   .max(50)
   .optional();
+const InstanceIds = z.array(InstanceId).min(1, 'Choose an instance.').max(100);
+/** Floci accepts types that do not exist, so the console offers only those it lists. */
+const InstanceType = z.string().regex(/^[a-z0-9-]+\.[a-z0-9-]+$/, 'Choose an instance type.');
+const KeyName = z
+  .string()
+  .min(1, 'Enter a name for the key pair.')
+  .max(255, 'The key pair name must be at most 255 characters.')
+  .regex(/^[\x20-\x7e]+$/, 'The key pair name can contain only ASCII characters.')
+  .refine((name) => name === name.trim(), 'The name must not begin or end with a space.');
+const DeviceName = z
+  .string()
+  .regex(
+    /^(\/dev\/(sd[a-z]\d{0,2}|xvd[a-z]{1,2})|xvd[a-z]{1,2})$/,
+    'Enter a device name, such as /dev/sdf.',
+  );
+
+export interface VolumeType {
+  value: string;
+  label: string;
+  /** In GiB. */
+  size: [min: number, max: number];
+  /** Only for types whose IOPS can be chosen. */
+  iops?: [min: number, max: number];
+  /** In MiB/s. */
+  throughput?: [min: number, max: number];
+}
+/** Limits from the CreateVolume page of the EC2 API Reference. */
+export const volumeTypes: [VolumeType, ...VolumeType[]] = [
+  {
+    value: 'gp3',
+    label: 'General Purpose SSD (gp3)',
+    size: [1, 65_536],
+    iops: [3000, 80_000],
+    throughput: [125, 2000],
+  },
+  { value: 'gp2', label: 'General Purpose SSD (gp2)', size: [1, 16_384] },
+  { value: 'io1', label: 'Provisioned IOPS SSD (io1)', size: [4, 16_384], iops: [100, 64_000] },
+  { value: 'io2', label: 'Provisioned IOPS SSD (io2)', size: [4, 65_536], iops: [100, 256_000] },
+  { value: 'st1', label: 'Throughput Optimized HDD (st1)', size: [125, 16_384] },
+  { value: 'sc1', label: 'Cold HDD (sc1)', size: [125, 16_384] },
+  { value: 'standard', label: 'Magnetic (standard)', size: [1, 1024] },
+];
+const volumeFields = {
+  VolumeType: z.enum(['gp3', 'gp2', 'io1', 'io2', 'st1', 'sc1', 'standard']),
+  Iops: z.int().optional(),
+  Throughput: z.int().optional(),
+};
+function checkVolume(
+  volume: {
+    VolumeType: string;
+    Size?: number | undefined;
+    Iops?: number | undefined;
+    Throughput?: number | undefined;
+  },
+  context: z.RefinementCtx,
+) {
+  const type = volumeTypes.find(({ value }) => value === volume.VolumeType)!;
+  const check = (
+    path: string,
+    what: string,
+    value: number | undefined,
+    limits: [number, number] | undefined,
+  ) => {
+    if (value === undefined) return;
+    const message = !limits
+      ? `The ${what} cannot be chosen for ${type.value}.`
+      : value < limits[0] || value > limits[1]
+        ? `The ${what} must be between ${limits[0]} and ${limits[1]} for ${type.value}.`
+        : undefined;
+    if (message) context.addIssue({ code: 'custom', path: [path], message });
+  };
+  check('Size', 'size', volume.Size, type.size);
+  check('Iops', 'IOPS', volume.Iops, type.iops);
+  check('Throughput', 'throughput', volume.Throughput, type.throughput);
+  if (/^io/.test(type.value) && volume.Iops === undefined) {
+    context.addIssue({ code: 'custom', path: ['Iops'], message: 'Enter the IOPS.' });
+  }
+}
+const Size = z.int('Enter the size in GiB.');
 const NextToken = z.string().min(1).optional();
 const list = z.strictObject({ Filters: filters, NextToken });
 
@@ -244,6 +334,150 @@ export const ec2Inputs = {
 
   DescribeNetworkInterfaces: list,
 
+  DescribeInstances: list,
+  DescribeInstanceTypes: list,
+  DescribeInstanceStatus: z.strictObject({ InstanceIds, NextToken }),
+  DescribeInstanceAttribute: z.strictObject({ InstanceId, Attribute: z.literal('userData') }),
+  RunInstances: z
+    .strictObject({
+      ImageId,
+      InstanceType,
+      MinCount: z.int().min(1),
+      MaxCount: z
+        .int('Enter the number of instances.')
+        .min(1, 'Launch at least one instance.')
+        .max(20, 'Launch at most 20 instances at once.'),
+      KeyName: KeyName.optional(),
+      NetworkInterfaces: z
+        .array(
+          z.strictObject({
+            DeviceIndex: z.literal(0),
+            SubnetId,
+            AssociatePublicIpAddress: z.boolean(),
+            Groups: z.array(GroupId).min(1, 'Choose a security group.').max(16),
+          }),
+        )
+        .length(1),
+      BlockDeviceMappings: z
+        .array(
+          z.strictObject({
+            DeviceName,
+            Ebs: z
+              .strictObject({
+                VolumeSize: Size,
+                ...volumeFields,
+                DeleteOnTermination: z.boolean(),
+              })
+              .superRefine((ebs, context) =>
+                checkVolume({ ...ebs, Size: ebs.VolumeSize }, context),
+              ),
+          }),
+        )
+        .max(20)
+        .refine(
+          (all) => new Set(all.map((one) => one.DeviceName)).size === all.length,
+          'Use each device name once.',
+        )
+        .optional(),
+      IamInstanceProfile: z.strictObject({ Name: z.string().min(1).max(128) }).optional(),
+      InstanceInitiatedShutdownBehavior: z.enum(['stop', 'terminate']).optional(),
+      /** Base64. AWS limits the text to 16 KB before encoding. */
+      UserData: z.base64().max(21_848, 'User data must be at most 16 KB.').optional(),
+      TagSpecifications: tagsFor('instance'),
+    })
+    .refine((input) => input.MinCount <= input.MaxCount),
+  StartInstances: z.strictObject({ InstanceIds }),
+  StopInstances: z.strictObject({ InstanceIds }),
+  RebootInstances: z.strictObject({ InstanceIds }),
+  TerminateInstances: z.strictObject({ InstanceIds }),
+  ModifyInstanceAttribute: z
+    .strictObject({
+      InstanceId,
+      InstanceType: z.strictObject({ Value: InstanceType }).optional(),
+      Groups: z.array(GroupId).min(1, 'Choose a security group.').max(16).optional(),
+    })
+    .refine((input) => !input.InstanceType !== !input.Groups, 'Change one attribute at a time.'),
+
+  /** All images of the emulator are public, so the owner tells its own from the user's. */
+  DescribeImages: z.strictObject({
+    Filters: filters,
+    Owners: z.array(z.enum(['self', 'amazon'])).optional(),
+    NextToken,
+  }),
+  CreateImage: z.strictObject({
+    InstanceId,
+    Name: z
+      .string()
+      .min(3, 'The image name must be at least 3 characters.')
+      .max(128, 'The image name must be at most 128 characters.')
+      .regex(
+        /^[\w()[\] ./'@-]+$/,
+        "The image name can contain only letters, numbers, spaces and ()[]./-'@_",
+      ),
+    Description: z.string().min(1).max(255).optional(),
+    NoReboot: z.boolean(),
+  }),
+  DeregisterImage: z.strictObject({ ImageId }),
+
+  DescribeKeyPairs: z.strictObject({ Filters: filters }),
+  CreateKeyPair: z.strictObject({
+    KeyName,
+    KeyType: z.enum(['rsa', 'ed25519']),
+    KeyFormat: z.enum(['pem', 'ppk']),
+    TagSpecifications: tagsFor('key-pair'),
+  }),
+  ImportKeyPair: z.strictObject({
+    KeyName,
+    /** The SDK takes bytes. */
+    PublicKeyMaterial: z
+      .string()
+      .trim()
+      .regex(
+        /^ssh-(rsa|ed25519) [\w+/=]{1,4096}( .*)?$/,
+        'Enter a public key that begins with ssh-rsa or ssh-ed25519.',
+      )
+      .transform((text) => new TextEncoder().encode(text)),
+    TagSpecifications: tagsFor('key-pair'),
+  }),
+  DeleteKeyPair: z.strictObject({ KeyPairId }),
+
+  DescribeVolumes: list,
+  CreateVolume: z
+    .strictObject({
+      AvailabilityZone: z.string().min(1, 'Choose an Availability Zone.').max(64),
+      Size: Size.optional(),
+      SnapshotId: SnapshotId.optional(),
+      ...volumeFields,
+      TagSpecifications: tagsFor('volume'),
+    })
+    .superRefine((volume, context) => {
+      if (volume.Size === undefined && !volume.SnapshotId) {
+        context.addIssue({ code: 'custom', path: ['Size'], message: 'Enter the size in GiB.' });
+      }
+      checkVolume(volume, context);
+    }),
+  ModifyVolume: z
+    .strictObject({ VolumeId, Size: Size.optional(), ...volumeFields })
+    .superRefine(checkVolume),
+  AttachVolume: z.strictObject({ VolumeId, InstanceId, Device: DeviceName }),
+  DetachVolume: z.strictObject({ VolumeId }),
+  DeleteVolume: z.strictObject({ VolumeId }),
+  DescribeSnapshots: z.strictObject({
+    Filters: filters,
+    OwnerIds: z.tuple([z.literal('self')]),
+    NextToken,
+  }),
+  CreateSnapshot: z.strictObject({
+    VolumeId,
+    Description: z.string().min(1).max(255).optional(),
+    TagSpecifications: tagsFor('snapshot'),
+  }),
+  DeleteSnapshot: z.strictObject({ SnapshotId }),
+  AssociateAddress: z.strictObject({ AllocationId, InstanceId }),
+  DisassociateAddress: z.strictObject({
+    AssociationId: z.string().regex(/^eipassoc-[0-9a-f]{8,17}$/, 'Unknown association.'),
+  }),
+
   CreateTags: z.strictObject({
     Resources: z.array(z.string().regex(/^[a-z]+-[0-9a-f]{8,17}$/)).length(1),
     Tags: ec2Tags.min(1),
@@ -374,6 +608,101 @@ export interface NetworkAcl {
   Tags?: Tag[];
 }
 
+export type InstanceState =
+  'pending' | 'running' | 'shutting-down' | 'terminated' | 'stopping' | 'stopped';
+export interface Instance {
+  InstanceId: string;
+  ImageId: string;
+  State: { Name: InstanceState };
+  InstanceType: string;
+  KeyName?: string;
+  LaunchTime?: string;
+  Placement?: { AvailabilityZone?: string; Tenancy?: string };
+  Monitoring?: { State: string };
+  SubnetId?: string;
+  VpcId?: string;
+  PrivateIpAddress?: string;
+  PublicIpAddress?: string;
+  PrivateDnsName?: string;
+  PublicDnsName?: string;
+  SecurityGroups?: { GroupId: string; GroupName: string }[];
+  Architecture?: string;
+  PlatformDetails?: string;
+  RootDeviceName?: string;
+  IamInstanceProfile?: { Arn: string };
+  MetadataOptions?: { HttpTokens?: string };
+  StateTransitionReason?: string;
+  /** Added from the reservation, which holds it in the answer. */
+  OwnerId?: string;
+  Tags?: Tag[];
+}
+export interface InstanceTypeInfo {
+  InstanceType: string;
+  VCpuInfo?: { DefaultVCpus: number };
+  MemoryInfo?: { SizeInMiB: number };
+  ProcessorInfo?: { SupportedArchitectures?: string[] };
+  FreeTierEligible?: boolean;
+}
+export interface Image {
+  ImageId: string;
+  Name?: string;
+  Description?: string;
+  State: string;
+  OwnerId?: string;
+  ImageOwnerAlias?: string;
+  Public?: boolean;
+  Architecture?: string;
+  PlatformDetails?: string;
+  CreationDate?: string;
+  RootDeviceName?: string;
+  RootDeviceType?: string;
+  VirtualizationType?: string;
+  BlockDeviceMappings?: {
+    DeviceName: string;
+    Ebs?: { VolumeSize?: number; VolumeType?: string };
+  }[];
+  Tags?: Tag[];
+}
+export interface KeyPair {
+  KeyPairId: string;
+  KeyName: string;
+  KeyType?: string;
+  KeyFingerprint?: string;
+  CreateTime?: string;
+  Tags?: Tag[];
+}
+export interface Volume {
+  VolumeId: string;
+  Size: number;
+  VolumeType: string;
+  State: string;
+  AvailabilityZone: string;
+  Encrypted?: boolean;
+  Iops?: number;
+  Throughput?: number;
+  SnapshotId?: string;
+  CreateTime?: string;
+  Attachments?: {
+    InstanceId: string;
+    Device: string;
+    State: string;
+    DeleteOnTermination?: boolean;
+  }[];
+  Tags?: Tag[];
+}
+export interface Snapshot {
+  SnapshotId: string;
+  VolumeId: string;
+  VolumeSize: number;
+  State: string;
+  Progress?: string;
+  Description?: string;
+  StartTime?: string;
+  OwnerId?: string;
+  Encrypted?: boolean;
+  Tags?: Tag[];
+}
+
 interface Paged {
   NextToken?: string;
 }
@@ -403,6 +732,27 @@ export interface Ec2Outputs {
   DescribeNetworkAcls: Paged & { NetworkAcls?: NetworkAcl[] };
   CreateNetworkAcl: { NetworkAcl: NetworkAcl };
   ReplaceNetworkAclAssociation: { NewAssociationId: string };
+  DescribeInstances: Paged & { Reservations?: { OwnerId?: string; Instances?: Instance[] }[] };
+  DescribeInstanceTypes: Paged & { InstanceTypes?: InstanceTypeInfo[] };
+  DescribeInstanceStatus: Paged & {
+    InstanceStatuses?: {
+      InstanceId: string;
+      SystemStatus?: { Status: string };
+      InstanceStatus?: { Status: string };
+    }[];
+  };
+  DescribeInstanceAttribute: { UserData?: { Value?: string } };
+  RunInstances: { Instances: Instance[] };
+  DescribeImages: Paged & { Images?: Image[] };
+  CreateImage: { ImageId: string };
+  DescribeKeyPairs: { KeyPairs?: KeyPair[] };
+  CreateKeyPair: KeyPair & { KeyMaterial: string };
+  ImportKeyPair: KeyPair;
+  DescribeVolumes: Paged & { Volumes?: Volume[] };
+  CreateVolume: Volume;
+  DescribeSnapshots: Paged & { Snapshots?: Snapshot[] };
+  CreateSnapshot: Snapshot;
+  AssociateAddress: { AssociationId: string };
   DescribeNetworkInterfaces: Paged & {
     NetworkInterfaces?: {
       NetworkInterfaceId: string;

@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Params, RouteObject } from 'react-router';
+import { ec2 } from './ec2/index.tsx';
 import { iam } from './iam/index.tsx';
 import { s3 } from './s3/index.tsx';
 import { vpc } from './vpc/index.tsx';
@@ -23,4 +24,4 @@ export interface PageHandle {
 }
 
 /** Register a new service here. Keep its pages lazy. */
-export const services: ServiceDefinition[] = [s3, iam, vpc];
+export const services: ServiceDefinition[] = [s3, iam, vpc, ec2];

@@ -231,7 +231,7 @@ export function planVpc(layout: Layout): PlanStep[] {
 export const fillIds = (input: object, ids: Record<string, string>) =>
   JSON.parse(
     JSON.stringify(input, (_, value: unknown) =>
-      typeof value === 'string' && value.startsWith('$') ? ids[value.slice(1)] : value,
+      typeof value === 'string' && value.startsWith('$') ? (ids[value.slice(1)] ?? value) : value,
     ),
   ) as object;
 
@@ -242,6 +242,8 @@ const newIds: { [Name in keyof Ec2Outputs]?: (result: Ec2Outputs[Name]) => strin
   CreateInternetGateway: ({ InternetGateway }) => InternetGateway.InternetGatewayId,
   CreateRouteTable: ({ RouteTable }) => RouteTable.RouteTableId,
   AllocateAddress: ({ AllocationId }) => AllocationId,
+  CreateSecurityGroup: ({ GroupId }) => GroupId,
+  RunInstances: ({ Instances }) => Instances[0]!.InstanceId,
   CreateNatGateway: ({ NatGateway }) => NatGateway.NatGatewayId,
 };
 export const newId = (operation: Ec2Operation, result: unknown) =>

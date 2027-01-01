@@ -9,8 +9,13 @@ export type Action = {
   disabledReason?: string | undefined;
 } & ({ href: string } | { dialog: (onClose: () => void) => ReactNode });
 
+interface MenuProps {
+  actions: Action[];
+  disabled?: boolean;
+  label?: string;
+}
 /** The "Actions" menu of a list or a resource. A choice opens a page or a dialog. */
-export function ActionsMenu({ actions, disabled }: { actions: Action[]; disabled?: boolean }) {
+export function ActionsMenu({ actions, disabled, label = 'Actions' }: MenuProps) {
   const navigate = useNavigate();
   const [open, setOpen] = useState<string>();
   const active = actions.find(({ text }) => text === open);
@@ -30,7 +35,7 @@ export function ActionsMenu({ actions, disabled }: { actions: Action[]; disabled
           else setOpen(detail.id);
         }}
       >
-        Actions
+        {label}
       </ButtonDropdown>
       {active && 'dialog' in active && active.dialog(() => setOpen(undefined))}
     </>

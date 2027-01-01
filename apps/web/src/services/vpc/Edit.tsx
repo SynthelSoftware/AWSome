@@ -283,7 +283,7 @@ export function AttachGateway() {
   );
 }
 
-function EditTags({ kind }: { kind: Kind }) {
+export function EditTags({ kind }: { kind: Kind }) {
   const id = useParams().id!;
   return (
     <Load query={useResource(kind, id)} what="tags" fresh>

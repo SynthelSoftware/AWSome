@@ -1,3 +1,5 @@
+import { fromBase64, toBase64 } from './base64.ts';
+
 export type Shell = 'bash' | 'powershell';
 
 /** Builds the AWS CLI call for an operation, for example "aws s3api put-bucket-cors ...". */
@@ -12,6 +14,9 @@ export function cliCommand(
     if (call.service === 'ec2' && name === 'Icmp') {
       return [`--icmp-type-code ${quote(JSON.stringify(value), shell)}`];
     }
+    // The CLI encodes user data itself, but expects other binary input in Base64.
+    if (name === 'UserData') return [`--user-data ${quote(fromBase64(String(value)), shell)}`];
+    if (name === 'PublicKeyMaterial') return [`--public-key-material ${toBase64(String(value))}`];
     if (name === 'MapPublicIpOnLaunch') {
       const { Value } = value as { Value: boolean };
       return [Value ? '--map-public-ip-on-launch' : '--no-map-public-ip-on-launch'];
