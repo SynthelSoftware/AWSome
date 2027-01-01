@@ -8,7 +8,7 @@ Updated: 2027-01-01
 - **Completed:** Phases 0A, 0B, 1, 2 and 3.
 - **In progress:** Phase 4. Key pairs, AMIs, volumes and snapshots were tried against Floci.
   Launching instances was not.
-- **Failed tests:** none. 122 unit, 28 integration and 61 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 126 unit, 28 integration and 61 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
@@ -42,8 +42,10 @@ Updated: 2027-01-01
     step, and network interfaces, such as those of NAT gateways, block it.
   - Not in the Phase 3 list and not offered: the "VPC and more" wizard, IPv6 and secondary CIDR blocks
     for VPCs and subnets, peering, endpoints, DHCP options, flow logs and changing the main route table.
+  - In Floci, rebooting a stopped EC2 instance keeps it from starting again. Offer Reboot only for
+    running instances. Floci also accepts instance types that do not exist.
   - Node.js runs the server's TypeScript directly, so the server has no build step yet.
-- **Next action:** build the EC2 pages.
+- **Next action:** finish the console parity list below, then build the EC2 pages.
 
 ## Phase 0A: Foundation
 
@@ -146,6 +148,21 @@ Stop for review afterwards.
 - [x] Performance report.
 
 Stop for review afterwards.
+
+## Console parity: VPC, IAM and S3
+
+Match the steps, field names, order and defaults of the AWS console. Keep AWSome's own name, logo,
+colors and notice.
+
+- [x] Edit all security group rules on one page.
+- [x] Edit all routes on one page.
+- [ ] Edit all network ACL rules on one page.
+- [ ] Actions menus.
+- [ ] Details below a list when a row is selected.
+- [ ] "VPC and more", with a preview.
+- [ ] Allocate an Elastic IP address while creating a NAT gateway.
+- [ ] Steps for creating IAM users and roles.
+- [ ] Compare every S3, IAM and VPC page with the real console.
 
 ## Phase 4: EC2
 
