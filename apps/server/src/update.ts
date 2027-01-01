@@ -100,9 +100,10 @@ export function createUpdater({ development, restart, run = runHere }: Options) 
       note('Floci was not updated, because it was not started with "docker compose up" here.');
       return;
     }
-    await compose(['pull', '--quiet', 'guard', 'floci'], 15);
+    // No names: a new version may bring containers that this one does not know.
+    await compose(['pull', '--quiet'], 15);
     // Replaces the container only when the version or its settings changed. The volume stays.
-    await compose(['up', '--detach', 'guard'], 5); // Starts Floci too.
+    await compose(['up', '--detach', '--wait'], 5);
     note('Floci is the newest version that was tested with AWSome.');
   }
 

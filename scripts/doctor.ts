@@ -112,11 +112,21 @@ function checkDocker(): boolean {
 }
 
 function checkContainer() {
-  const compose = spawnSync('docker', ['compose', 'ps', '--status', 'running', '-q', 'floci'], {
+  const compose = spawnSync('docker', ['compose', 'ps', '--status', 'running', '--services'], {
     encoding: 'utf8',
     timeout: 15_000,
   });
-  if (compose.status === 0 && compose.stdout.trim()) return pass('Floci container is running');
+  const running = compose.status === 0 ? compose.stdout.split(/\s+/) : [];
+  if (running.includes('floci') && running.includes('guard')) {
+    return pass('Floci and its guard are running');
+  }
+  if (running.includes('floci')) {
+    return fail({
+      what: 'The guard in front of Floci is not running',
+      why: 'Port 4566 is reachable only through it.',
+      fix: 'Run: docker compose up -d. If it stops again, move this project into your home folder: Docker may not be allowed to read others.',
+    });
+  }
   // Without the Compose plugin, docker itself reports an error here.
   const noCompose = spawnSync('docker', ['compose', 'version']).status !== 0;
   fail(

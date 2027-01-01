@@ -9,7 +9,8 @@ services:
     environment:
       GUARD_TARGET: floci
     volumes:
-      - ./scripts/guard.ts:/guard.ts:ro
+      # z lets the container read the file on Linux systems with SELinux.
+      - ./scripts/guard.ts:/guard.ts:ro,z
     read_only: true
     cap_drop: [ALL]
     security_opt: ['no-new-privileges:true']
