@@ -91,7 +91,7 @@ writeFileSync(
 for (const name of readdirSync('dist')) if (name.endsWith('.tgz')) rmSync(path.join('dist', name));
 // npm is a script on Windows, which only a shell can start.
 execSync('npm pack --silent --pack-destination ..', { cwd: out });
-const archive = `synthel-awsome-${identity.version}.tgz`;
+const archive = `synthelsoftware-awsome-${identity.version}.tgz`;
 const sha256 = createHash('sha256')
   .update(readFileSync(path.join('dist', archive)))
   .digest('hex');

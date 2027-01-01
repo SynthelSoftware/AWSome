@@ -1,7 +1,7 @@
 /** The only place branding lives. Rename the application here. */
 export const identity = {
   displayName: 'AWSome',
-  packageName: '@synthel/awsome',
+  packageName: '@synthelsoftware/awsome',
   logoText: 'AWSome',
   tagline: 'An unofficial local console for AWS emulators.',
   version: '0.1.0',

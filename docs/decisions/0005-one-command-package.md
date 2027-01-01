@@ -2,7 +2,7 @@
 
 ## Decision
 
-Users install one npm package, `@synthel/awsome`. Its `awsome` command starts the emulator with Docker
+Users install one npm package, `@synthelsoftware/awsome`. Its `awsome` command starts the emulator with Docker
 Compose, starts the console and opens the browser. `awsome stop` stops the emulator and keeps its data.
 
 - `npm run package` bundles the server and the web app into plain JavaScript without dependencies. npm,

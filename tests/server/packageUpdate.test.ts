@@ -7,13 +7,16 @@ import {
 } from '../../apps/server/src/packageUpdate.ts';
 
 test.each([
-  ['/usr/local/lib/node_modules/@synthel/awsome', 'npm install -g'],
+  ['/usr/local/lib/node_modules/@synthelsoftware/awsome', 'npm install -g'],
   ['C:\\Users\\a\\AppData\\Roaming\\npm\\node_modules\\@synthel\\awsome', 'npm install -g'],
   ['C:\\Users\\a\\AppData\\Local\\pnpm\\global\\5\\node_modules\\@synthel\\awsome', 'pnpm add -g'],
-  ['/home/a/.bun/install/global/node_modules/@synthel/awsome', 'bun add -g'],
-  ['/home/a/.config/yarn/global/node_modules/@synthel/awsome', 'yarn global add'],
+  ['/home/a/.bun/install/global/node_modules/@synthelsoftware/awsome', 'bun add -g'],
+  ['/home/a/.config/yarn/global/node_modules/@synthelsoftware/awsome', 'yarn global add'],
   ['/opt/homebrew/Cellar/awsome/0.1.0/libexec', 'brew upgrade awsome'],
-  ['/home/a/.npm/_npx/1a2b/node_modules/@synthel/awsome', 'npx @synthel/awsome@latest'],
+  [
+    '/home/a/.npm/_npx/1a2b/node_modules/@synthelsoftware/awsome',
+    'npx @synthelsoftware/awsome@latest',
+  ],
 ])('%s is updated with %s', (location, text) => {
   expect(updateCommand(location).command.join(' ')).toContain(text);
 });
