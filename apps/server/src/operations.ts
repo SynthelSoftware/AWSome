@@ -5,6 +5,9 @@ import { cloudwatchOperations } from './services/cloudwatch/operations.ts';
 import { ec2Operations } from './services/ec2/operations.ts';
 import { elbv2Operations } from './services/elbv2/operations.ts';
 import { iamOperations } from './services/iam/operations.ts';
+import { dynamodbOperations } from './services/dynamodb/operations.ts';
+import { snsOperations } from './services/sns/operations.ts';
+import { sqsOperations } from './services/sqs/operations.ts';
 import { lambdaOperations } from './services/lambda/operations.ts';
 import { logsOperations } from './services/logs/operations.ts';
 import { s3Operations } from './services/s3/operations.ts';
@@ -20,6 +23,9 @@ const services = new Map(
     cloudwatch: cloudwatchOperations,
     logs: logsOperations,
     lambda: lambdaOperations,
+    dynamodb: dynamodbOperations,
+    sns: snsOperations,
+    sqs: sqsOperations,
   }).map(([service, operations]) => [service, new Map(Object.entries(operations))] as const),
 );
 

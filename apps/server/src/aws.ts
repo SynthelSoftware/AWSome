@@ -51,6 +51,19 @@ export function createClients({ endpoint, credentials }: Pick<Config, 'endpoint'
       const { LambdaClient } = await import('@aws-sdk/client-lambda');
       return new LambdaClient({ ...options, region });
     }),
+    dynamodb: perRegion(async (region) => {
+      const { DynamoDBClient } = await import('@aws-sdk/client-dynamodb');
+      return new DynamoDBClient({ ...options, region });
+    }),
+    sns: perRegion(async (region) => {
+      const { SNSClient } = await import('@aws-sdk/client-sns');
+      return new SNSClient({ ...options, region });
+    }),
+    sqs: perRegion(async (region) => {
+      const { SQSClient } = await import('@aws-sdk/client-sqs');
+      // The SDK would otherwise send requests to the host in the queue URL, whatever it is.
+      return new SQSClient({ ...options, region, useQueueUrlAsEndpoint: false });
+    }),
     autoscaling: perRegion(async (region) => {
       const { AutoScalingClient } = await import('@aws-sdk/client-auto-scaling');
       return new AutoScalingClient({ ...options, region });

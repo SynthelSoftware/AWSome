@@ -5,10 +5,10 @@
 Updated: 2027-01-01
 
 - **Approved phases:** 4 to 8, in order, with a report after each.
-- **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5 and 6.
-- **Next action:** Phase 7, DynamoDB, SQS and SNS. The owner approved all remaining phases on
+- **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5, 6 and 7.
+- **Next action:** Phase 8, RDS, API Gateway and CloudFormation. The owner approved all remaining phases on
   2027-01-01, without a stop after each.
-- **Failed tests:** none. 163 unit, 37 integration and 85 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 168 unit, 44 integration and 93 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
@@ -19,7 +19,7 @@ Updated: 2027-01-01
   - NAT gateway states other than available: Floci creates and deletes them at once.
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
-  - Cloudscape makes the first load large: about 441 kB of JS and 223 kB of CSS, gzipped.
+  - Cloudscape makes the first load large: about 446 kB of JS and 223 kB of CSS, gzipped.
   - The EC2 SDK client is large. It loads on first use: the idle server needs about 131 MB, and 196 MB
     once EC2 or VPC was opened.
   - Floci runs as a non-root user and may be denied the Docker socket. S3 does not need the socket;
@@ -233,12 +233,16 @@ dashboards, Logs Insights and metric math.
 
 ## Phase 7: DynamoDB, SQS and SNS
 
-- [ ] DynamoDB tables, items, indexes and configuration.
-- [ ] SQS queues, configuration and messages.
-- [ ] SNS topics, subscriptions and publishing.
-- [ ] Integration tests, Playwright workflows and performance report.
+- [x] DynamoDB tables, items, indexes and configuration.
+- [x] SQS queues, configuration and messages.
+- [x] SNS topics, subscriptions and publishing.
+- [x] Integration tests, Playwright workflows and performance report.
 
-Report afterwards.
+Found while building: the SDK sends SQS requests to the host in the queue URL. That is turned off and
+tested, because the URL comes from the browser.
+
+Not offered: the PartiQL editor, global tables, backups on demand, exports, dead-letter queue redrive
+and delivery policies of SNS.
 
 ## Phase 8: RDS, API Gateway and CloudFormation
 

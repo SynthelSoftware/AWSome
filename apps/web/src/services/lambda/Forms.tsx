@@ -10,6 +10,7 @@ import { Check, SelectField, Stack, TextField, toNumber, useTags } from '../../f
 import { KindEdit, TagsForm } from '../../kind.tsx';
 import { Load } from '../../Load.tsx';
 import { useIamList } from '../iam/iam.ts';
+import { useQueueOptions, useStreams } from '../targets.ts';
 import { ZipField } from './CodeTabs.tsx';
 import { pack, starter } from './code.ts';
 import { functions, lambda, useTagsOf } from './lambda.tsx';
@@ -358,6 +359,9 @@ export const AddTrigger = () => (
   </KindEdit>
 );
 function TriggerForm({ item, returnTo }: FormProps) {
+  const [source, setSource] = useState<'sqs' | 'dynamodb' | 'other'>('sqs');
+  const queues = useQueueOptions(source === 'sqs');
+  const streams = useStreams();
   const [arn, setArn] = useState('');
   const [batch, setBatch] = useState('10');
   const [start, setStart] = useState<'LATEST' | 'TRIM_HORIZON'>('LATEST');
@@ -382,14 +386,40 @@ function TriggerForm({ item, returnTo }: FormProps) {
     >
       {(error, field) => (
         <Stack>
-          <TextField
-            title="Source ARN"
-            value={arn}
-            onChange={setArn}
-            constraint="Of an SQS queue, or of a DynamoDB or Kinesis stream."
-            placeholder="arn:aws:sqs:us-east-1:000000000000:orders"
-            error={field === 'EventSourceArn' ? error : undefined}
+          <SelectField
+            title="Source"
+            options={[
+              { value: 'sqs', label: 'SQS' },
+              { value: 'dynamodb', label: 'DynamoDB' },
+              { value: 'other', label: 'Other' },
+            ]}
+            value={source}
+            onChange={(value) => {
+              setSource(value);
+              setArn('');
+              // What AWS starts with for each of them.
+              setBatch(value === 'sqs' ? '10' : '100');
+            }}
           />
+          {source === 'other' ? (
+            <TextField
+              title="Source ARN"
+              value={arn}
+              onChange={setArn}
+              placeholder="arn:aws:kinesis:us-east-1:000000000000:stream/orders"
+              error={field === 'EventSourceArn' ? error : undefined}
+            />
+          ) : (
+            <SelectField
+              title={source === 'sqs' ? 'SQS queue' : 'DynamoDB table'}
+              query={source === 'sqs' ? queues : streams}
+              options={source === 'sqs' ? queues.options : streams.options}
+              value={arn}
+              onChange={setArn}
+              empty={source === 'sqs' ? 'No queues' : 'No table with a stream that is on'}
+              error={field === 'EventSourceArn' ? error : undefined}
+            />
+          )}
           <TextField
             title="Batch size"
             number

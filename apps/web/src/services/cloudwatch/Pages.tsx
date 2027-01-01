@@ -21,11 +21,12 @@ import Input from '@cloudscape-design/components/input';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import { useState } from 'react';
 import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { SelectField, Stack, TextField, toNumber, useTags } from '../../fields.tsx';
+import { MultiField, SelectField, Stack, TextField, toNumber, useTags } from '../../fields.tsx';
 import { formatDate } from '../../format.ts';
 import { KindEdit, TagsForm } from '../../kind.tsx';
 import { Load } from '../../Load.tsx';
 import { ResourceTable } from '../../ResourceTable.tsx';
+import { useTopicOptions } from '../targets.ts';
 import {
   alarms,
   cloudwatch,
@@ -170,6 +171,11 @@ function AlarmForm({ metrics, metric: first, alarm }: AlarmProps) {
   );
   const [name, setName] = useState(alarm?.AlarmName ?? '');
   const [description, setDescription] = useState(alarm?.AlarmDescription ?? '');
+  const [actions, setActions] = useState<Actions>({
+    AlarmActions: alarm?.AlarmActions ?? [],
+    OKActions: alarm?.OKActions ?? [],
+    InsufficientDataActions: alarm?.InsufficientDataActions ?? [],
+  });
   const limit = toNumber(threshold);
   return (
     <cloudwatch.Form
@@ -186,11 +192,7 @@ function AlarmForm({ metrics, metric: first, alarm }: AlarmProps) {
                 ...(alarm?.ActionsEnabled !== undefined && {
                   ActionsEnabled: alarm.ActionsEnabled,
                 }),
-                ...(alarm?.AlarmActions?.length && { AlarmActions: alarm.AlarmActions }),
-                ...(alarm?.OKActions?.length && { OKActions: alarm.OKActions }),
-                ...(alarm?.InsufficientDataActions?.length && {
-                  InsufficientDataActions: alarm.InsufficientDataActions,
-                }),
+                ...actions,
                 Namespace: metric.Namespace,
                 MetricName: metric.MetricName,
                 ...(metric.Dimensions?.length && { Dimensions: metric.Dimensions }),
@@ -288,6 +290,7 @@ function AlarmForm({ metrics, metric: first, alarm }: AlarmProps) {
             value={missing}
             onChange={setMissing}
           />
+          <ActionFields actions={actions} onChange={setActions} />
           <Header variant="h2">Name and description</Header>
           {!alarm && (
             <TextField
@@ -306,6 +309,48 @@ function AlarmForm({ metrics, metric: first, alarm }: AlarmProps) {
         </Stack>
       )}
     </cloudwatch.Form>
+  );
+}
+
+const actionTitles = {
+  AlarmActions: 'In alarm',
+  OKActions: 'OK',
+  InsufficientDataActions: 'Insufficient data',
+} as const;
+type Actions = Record<keyof typeof actionTitles, string[]>;
+/** The topics that hear about each state. */
+function ActionFields({
+  actions,
+  onChange,
+}: {
+  actions: Actions;
+  onChange: (actions: Actions) => void;
+}) {
+  const topics = useTopicOptions();
+  return (
+    <>
+      <Header variant="h2" description="SNS topics that get a message when the state changes.">
+        Notification
+      </Header>
+      {(Object.keys(actionTitles) as (keyof Actions)[]).map((name) => {
+        // Actions that are not topics, such as of Auto Scaling, stay in the list and can be kept.
+        const others = actions[name].filter(
+          (arn) => !topics.options.some(({ value }) => value === arn),
+        );
+        return (
+          <MultiField
+            key={name}
+            title={`${actionTitles[name]} - optional`}
+            query={topics}
+            options={[...topics.options, ...others.map((value) => ({ value }))]}
+            value={actions[name]}
+            onChange={(chosen) => onChange({ ...actions, [name]: chosen })}
+            placeholder="Choose topics"
+            empty="No topics"
+          />
+        );
+      })}
+    </>
   );
 }
 

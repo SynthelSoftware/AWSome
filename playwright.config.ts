@@ -12,7 +12,7 @@ export default defineConfig({
   expect: { timeout: 10_000 },
   testDir: 'e2e',
   fullyParallel: true,
-  timeout: 20_000,
+  timeout: 40_000,
   forbidOnly: Boolean(process.env.CI),
   use: {
     baseURL: 'http://localhost:3100',

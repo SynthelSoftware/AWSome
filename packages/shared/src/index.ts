@@ -12,3 +12,6 @@ export * from './policy.ts';
 export * from './regions.ts';
 export * from './s3.ts';
 export * from './tags.ts';
+export * from './dynamodb.ts';
+export * from './sns.ts';
+export * from './sqs.ts';

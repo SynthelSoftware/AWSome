@@ -2,11 +2,14 @@ import type { ReactNode } from 'react';
 import type { Params, RouteObject } from 'react-router';
 import { autoscaling } from './autoscaling/index.tsx';
 import { cloudwatch } from './cloudwatch/index.tsx';
+import { dynamodb } from './dynamodb/index.tsx';
 import { ec2 } from './ec2/index.tsx';
 import { elb } from './elb/index.tsx';
 import { iam } from './iam/index.tsx';
 import { lambda } from './lambda/index.tsx';
 import { s3 } from './s3/index.tsx';
+import { sns } from './sns/index.tsx';
+import { sqs } from './sqs/index.tsx';
 import { vpc } from './vpc/index.tsx';
 
 export interface NavigationItem {
@@ -39,10 +42,13 @@ export interface PageHandle {
 export const services: ServiceDefinition[] = [
   autoscaling,
   cloudwatch,
+  dynamodb,
   ec2,
   elb,
   iam,
   lambda,
   s3,
+  sns,
+  sqs,
   vpc,
 ];

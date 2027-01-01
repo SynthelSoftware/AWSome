@@ -119,7 +119,11 @@ export const lambdaInputs = {
         }
       }, 'The event must be valid JSON.'),
   }),
-  ListEventSourceMappings: z.strictObject({ FunctionName, ...page }),
+  ListEventSourceMappings: z.strictObject({
+    FunctionName: FunctionName.optional(),
+    EventSourceArn: z.string().startsWith('arn:').optional(),
+    ...page,
+  }),
   CreateEventSourceMapping: z.strictObject({
     FunctionName,
     EventSourceArn: z.string().startsWith('arn:', 'Choose a source.'),
@@ -169,6 +173,7 @@ export interface LambdaFunction {
 export interface EventSourceMapping {
   UUID: string;
   EventSourceArn?: string;
+  FunctionArn?: string;
   State?: string;
   BatchSize?: number;
   LastProcessingResult?: string;

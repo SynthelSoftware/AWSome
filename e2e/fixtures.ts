@@ -4,6 +4,7 @@ import {
   regionHeader,
   type AutoscalingOutputs,
   type CloudwatchOutputs,
+  type DynamodbOutputs,
   type Ec2Input,
   type Ec2Operation,
   type Ec2Outputs,
@@ -16,6 +17,8 @@ import {
   type S3Input,
   type S3Operation,
   type S3Outputs,
+  type SnsOutputs,
+  type SqsOutputs,
 } from '@awsome/shared';
 import { expect, test as base, type Page } from '@playwright/test';
 
@@ -62,6 +65,29 @@ export async function call<Output = object>(service: string, operation: string, 
     body: JSON.stringify(input),
   });
   return (await response.json()) as Output;
+}
+
+/** Removes the tables, queues and topics of a test. */
+async function removeMessaging(prefix: string) {
+  const { TableNames = [] } = await call<DynamodbOutputs['ListTables']>(
+    'dynamodb',
+    'ListTables',
+    {},
+  );
+  for (const TableName of TableNames) {
+    if (TableName.startsWith(prefix)) {
+      await call('dynamodb', 'UpdateTable', { TableName, DeletionProtectionEnabled: false });
+      await call('dynamodb', 'DeleteTable', { TableName });
+    }
+  }
+  const { QueueUrls = [] } = await call<SqsOutputs['ListQueues']>('sqs', 'ListQueues', {
+    QueueNamePrefix: prefix,
+  });
+  for (const QueueUrl of QueueUrls) await call('sqs', 'DeleteQueue', { QueueUrl });
+  const { Topics = [] } = await call<SnsOutputs['ListTopics']>('sns', 'ListTopics', {});
+  for (const { TopicArn } of Topics) {
+    if (TopicArn.includes(`:${prefix}`)) await call('sns', 'DeleteTopic', { TopicArn });
+  }
 }
 
 /** Removes the functions, log groups and alarms of a test. Their roles go with the IAM ones. */
@@ -330,6 +356,7 @@ export const test = base.extend<{
     const name = `e2e-${randomUUID().slice(0, 8)}`;
     await use(name);
     await removeFunctions(name);
+    await removeMessaging(name);
   },
   scalingName: [
     // eslint-disable-next-line no-empty-pattern

@@ -55,7 +55,7 @@ export function CodeEditor({ initialValue, onChange, ariaLabel, language }: Prop
           basicSetup,
           languages[language](),
           EditorView.lineWrapping,
-          EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
+          EditorView.contentAttributes.of({ 'aria-label': ariaLabel, tabindex: '0' }),
           EditorView.theme({
             '&': { border: '1px solid #8c8c94', borderRadius: '8px', fontSize: '13px' },
             '.cm-content': { minHeight: '240px' },

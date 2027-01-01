@@ -5,7 +5,6 @@ import FormField from '@cloudscape-design/components/form-field';
 import Input from '@cloudscape-design/components/input';
 import Multiselect from '@cloudscape-design/components/multiselect';
 import Select from '@cloudscape-design/components/select';
-import SpaceBetween from '@cloudscape-design/components/space-between';
 import { useState, type ReactNode } from 'react';
 import { useNavigate } from 'react-router';
 import { TagEditor } from './TagEditor.tsx';
@@ -152,8 +151,9 @@ export function LinkButton({ href, primary = false, children }: LinkButtonProps)
   );
 }
 
+/** Like a vertical SpaceBetween, which leaves no space between the fields of a fragment. */
 export const Stack = ({ children }: { children: ReactNode }) => (
-  <SpaceBetween size="l">{children}</SpaceBetween>
+  <div style={{ display: 'flex', flexDirection: 'column', gap: '20px' }}>{children}</div>
 );
 
 /** The tags of something being created. */
