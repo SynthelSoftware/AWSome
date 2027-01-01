@@ -142,7 +142,7 @@ receives credentials. AWSome never reads `~/.aws`.
 | `npm run doctor`           | Diagnoses setup problems                              |
 | `npm run build`            | Builds the web app                                    |
 
-Read [AGENTS.md](AGENTS.md) before contributing. Verified operations are listed in the
+Read [the contributing guide](CONTRIBUTING.md) first. Verified operations are listed in the
 [support matrix](docs/SUPPORT_MATRIX.md).
 
 ## Contributing

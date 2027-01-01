@@ -10,7 +10,7 @@ const server = (port: number, endpoint: string) => ({
 export default defineConfig({
   // The emulator answers slowly while it starts containers for other tests.
   expect: { timeout: 10_000 },
-  testDir: 'e2e',
+  testDir: 'tests/e2e',
   fullyParallel: true,
   timeout: 40_000,
   forbidOnly: Boolean(process.env.CI),

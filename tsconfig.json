@@ -5,8 +5,9 @@
     "packages/*/src",
     "apps/server/src",
     "scripts",
-    "e2e",
+    "tests",
     "*.config.ts",
     "apps/web/vite.config.ts"
-  ]
+  ],
+  "exclude": ["tests/web"]
 }

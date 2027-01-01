@@ -76,15 +76,15 @@ integration test has exercised it against the pinned image. Floci's own document
 Floci stores IAM policies but allows every request unless `FLOCI_SERVICES_IAM_ENFORCEMENT_ENABLED` is
 set. Enforcement is not tested.
 
-Evidence: `s3.integration.test.ts` and `objects.integration.test.ts` in `apps/server/src/services/s3/`.
-For IAM: `iam.integration.test.ts` in `apps/server/src/services/iam/`.
-For VPC: `ec2.integration.test.ts` in `apps/server/src/services/ec2/`, and `e2e/vpc.spec.ts`.
-For EC2: `instances.integration.test.ts` in the same folder, and `e2e/ec2.spec.ts`.
-For load balancing and Auto Scaling: `scaling.integration.test.ts` in `apps/server/src/services/autoscaling/`, and
-`e2e/scaling.spec.ts`.
+Evidence: `s3.integration.test.ts` and `objects.integration.test.ts` in `tests/server/services/s3/`.
+For IAM: `iam.integration.test.ts` in `tests/server/services/iam/`.
+For VPC: `ec2.integration.test.ts` in `tests/server/services/ec2/`, and `tests/e2e/vpc.spec.ts`.
+For EC2: `instances.integration.test.ts` in the same folder, and `tests/e2e/ec2.spec.ts`.
+For load balancing and Auto Scaling: `scaling.integration.test.ts` in `tests/server/services/autoscaling/`, and
+`tests/e2e/scaling.spec.ts`.
 For Lambda, Logs and CloudWatch: `lambda.integration.test.ts` and `monitoring.integration.test.ts`, and
-`e2e/lambda.spec.ts`.
+`tests/e2e/lambda.spec.ts`.
 For DynamoDB, SQS and SNS: `dynamodb.integration.test.ts` and `messaging.integration.test.ts`, and
-`e2e/messaging.spec.ts`.
+`tests/e2e/messaging.spec.ts`.
 For RDS, API Gateway and CloudFormation: `rds.integration.test.ts`, `apigateway.integration.test.ts` and
-`cloudformation.integration.test.ts`, and `e2e/platform.spec.ts`.
+`cloudformation.integration.test.ts`, and `tests/e2e/platform.spec.ts`.

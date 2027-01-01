@@ -1,6 +1,6 @@
 # Contributing
 
-Read [AGENTS.md](AGENTS.md) for the rules, architecture and commands. They apply to everyone.
+Read [the development guide](docs/DEVELOPMENT.md) for the rules, architecture and commands.
 
 1. Open an issue before large changes, so we can agree on the approach.
 2. Follow the quick start in the [README](README.md). If something fails, run `npm run doctor`.

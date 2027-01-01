@@ -199,15 +199,15 @@ See section 5. CI runs pull requests with a read-only token and uses no secrets.
 
 ## 15. Fixes after the audit
 
-| ID   | Fix                                                                                                                             | Evidence                                                                                                              |
-| ---- | ------------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| F-01 | A guard in front of port 4566, Floci's console off ([ADR 0004](decisions/0004-emulator-guard.md))                               | Both browser attacks repeated: refused, no user created. `scripts/guard.test.ts`, `scripts/guard.integration.test.ts` |
-| F-02 | The link's path is set on the trusted address, and the agent also checks IP addresses                                           | `app.test.ts` and `endpoint.test.ts`, with the links from the audit                                                   |
-| F-03 | Bytes are counted while reading                                                                                                 | `app.test.ts`, 11 MB without a stated size                                                                            |
-| F-04 | `NoEcho` values show as `<hidden>`                                                                                              | `cli.test.ts` and `e2e/platform.spec.ts`                                                                              |
-| F-05 | `fd00:ec2::/32` is refused                                                                                                      | `endpoint.test.ts`                                                                                                    |
-| F-06 | Images and actions pinned by hash. Secret scanning, push protection and Dependabot security updates on. Releases are not signed | GitHub's settings read back                                                                                           |
-| F-07 | The guard logs what it refuses. Changes are still not logged                                                                    | `docker compose logs guard`                                                                                           |
+| ID   | Fix                                                                                                                             | Evidence                                                                                              |
+| ---- | ------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------- |
+| F-01 | A guard in front of port 4566, Floci's console off ([ADR 0004](decisions/0004-emulator-guard.md))                               | Both browser attacks repeated: refused, no user created. `guard.test.ts`, `guard.integration.test.ts` |
+| F-02 | The link's path is set on the trusted address, and the agent also checks IP addresses                                           | `app.test.ts` and `endpoint.test.ts`, with the links from the audit                                   |
+| F-03 | Bytes are counted while reading                                                                                                 | `app.test.ts`, 11 MB without a stated size                                                            |
+| F-04 | `NoEcho` values show as `<hidden>`                                                                                              | `cli.test.ts` and `platform.spec.ts`                                                                  |
+| F-05 | `fd00:ec2::/32` is refused                                                                                                      | `endpoint.test.ts`                                                                                    |
+| F-06 | Images and actions pinned by hash. Secret scanning, push protection and Dependabot security updates on. Releases are not signed | GitHub's settings read back                                                                           |
+| F-07 | The guard logs what it refuses. Changes are still not logged                                                                    | `docker compose logs guard`                                                                           |
 
 **New decision: CONDITIONAL.** The release blockers are fixed. The untested areas of section 7, unsigned
 releases and the risks R-01 and R-02, now stated in the README, need the owner's consent.

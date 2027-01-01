@@ -5,7 +5,15 @@ test-results/
 .DS_Store
 *.log
 
-# Private: reference screenshots and personal tool lists
+# Screenshots for comparison are private.
 /reference/
-/SKILLS.md
-/.claude/
+
+# Personal notes and editor folders stay local. New public documents belong in docs/.
+/*.md
+!/README.md
+!/CHANGELOG.md
+!/CODE_OF_CONDUCT.md
+!/CONTRIBUTING.md
+!/SECURITY.md
+/.*/
+!/.github/

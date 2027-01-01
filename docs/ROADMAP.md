@@ -58,7 +58,7 @@ Updated: 2027-01-01
 
 Stop for review afterwards.
 
-- [x] AGENTS.md and roadmap
+- [x] Project guide and roadmap
 - [x] Floci `compose.yaml`, pinned
 - [x] Git repository, `.gitignore`, `.gitattributes`, LICENSE
 - [x] npm workspaces, strict TypeScript, ESLint, Prettier
