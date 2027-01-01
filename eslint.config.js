@@ -7,5 +7,6 @@ export default defineConfig(
   { ignores: ['**/dist/', 'reference/'] },
   js.configs.recommended,
   tseslint.configs.recommended,
+  { files: ['scripts/*.js'], languageOptions: { globals: { process: false, console: false } } },
   { files: ['apps/web/**/*.{ts,tsx}'], extends: [reactHooks.configs.flat.recommended] },
 );
