@@ -4,6 +4,9 @@ import type { ConnectionStatus } from '@awsome/shared';
 import { z } from 'zod';
 import type { TrustedEndpoint } from './endpoint.ts';
 
+/** The version in compose.yaml, which the integration tests run against. */
+export const verifiedVersion = '2.8.0';
+
 const timeoutMs = 3000;
 const maxBytes = 256 * 1024;
 

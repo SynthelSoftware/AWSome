@@ -1,6 +1,7 @@
 import http from 'node:http';
 import type { AddressInfo } from 'node:net';
 import { afterEach, expect, test } from 'vitest';
+import { regionHeader, type Capabilities } from '@awsome/shared';
 import { createApp } from './app.ts';
 import { trustEndpoint } from './endpoint.ts';
 
@@ -12,10 +13,11 @@ afterEach(() => {
   }
 });
 
+const credentials = { accessKeyId: 'test', secretAccessKey: 'test' };
 const app = appFor('http://localhost:4566');
 
 function appFor(endpoint: string) {
-  return createApp({ endpoint: trustEndpoint(endpoint), region: 'eu-west-1' });
+  return createApp({ endpoint: trustEndpoint(endpoint), region: 'eu-west-1', credentials });
 }
 
 function request(path: string, init: RequestInit & { headers?: Record<string, string> } = {}) {
@@ -111,4 +113,70 @@ test('does not call another program connected, or follow its redirects', async (
       response.writeHead(302, { location: 'http://169.254.169.254/' }).end(),
     ),
   ).toMatchObject({ state: 'unhealthy', message: expect.stringContaining('302') });
+});
+
+function callOperation(path: string, body: string, region = 'us-east-1', on = app) {
+  return on.request(`/api/${path}`, {
+    method: 'POST',
+    body,
+    headers: { host: 'localhost:3000', origin: 'http://localhost:3000', [regionHeader]: region },
+  });
+}
+
+test.each([
+  ['s3/DeleteObject', '{}', 'us-east-1', 404, 'UnknownOperation'],
+  ['s3/constructor', '{}', 'us-east-1', 404, 'UnknownOperation'],
+  ['__proto__/toString', '{}', 'us-east-1', 404, 'UnknownOperation'],
+  ['s3/ListBuckets', '{}', 'moon-1', 400, 'InvalidRegion'],
+  ['s3/CreateBucket', '{"Bucket":"Bad_Name"}', 'us-east-1', 400, 'ValidationError'],
+  ['s3/CreateBucket', 'not json', 'us-east-1', 400, 'ValidationError'],
+])('refuses %s %s in %s', async (path, body, region, status, code) => {
+  const response = await callOperation(path, body, region);
+  expect(response.status).toBe(status);
+  expect(await response.json()).toMatchObject({ error: { code } });
+});
+
+test('reports an offline emulator without retrying', async () => {
+  const response = await callOperation(
+    's3/ListBuckets',
+    '{}',
+    'us-east-1',
+    appFor('http://127.0.0.1:1'),
+  );
+  expect(response.status).toBe(502);
+  expect(await response.json()).toMatchObject({
+    error: { code: 'ECONNREFUSED', service: 's3', operation: 'ListBuckets', retryable: true },
+  });
+});
+
+test('sends a write once, even when the emulator fails', async () => {
+  let calls = 0;
+  const server = http.createServer((_, response) => {
+    calls++;
+    response.writeHead(503).end();
+  });
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const endpoint = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
+  const response = await callOperation(
+    's3/DeleteBucket',
+    '{"Bucket":"abc"}',
+    'us-east-1',
+    appFor(endpoint),
+  );
+  expect(response.status).toBe(502);
+  expect(calls).toBe(1);
+});
+
+test('capabilities work offline and leave out the running version', async () => {
+  const response = await appFor('http://127.0.0.1:1').request('/api/system/capabilities', {
+    headers: { host: 'localhost:3000' },
+  });
+  const { backend, services } = (await response.json()) as Capabilities;
+  expect(backend).not.toHaveProperty('runningVersion');
+  expect(services.s3?.DeleteBucket).toEqual({
+    kind: 'write',
+    status: 'supported',
+    paginated: false,
+  });
 });

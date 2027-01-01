@@ -1,10 +1,12 @@
 import { existsSync } from 'node:fs';
+import path from 'node:path';
 import { serve } from '@hono/node-server';
 import { identity } from '@awsome/shared';
 import { createApp } from './app.ts';
 import { ConfigError, loadConfig, usage, type Config } from './config.ts';
 
 const hostname = '127.0.0.1';
+const webRoot = path.join(import.meta.dirname, '../../web/dist');
 
 // Does not override variables that are already set.
 if (existsSync('.env')) process.loadEnvFile('.env');
@@ -28,8 +30,11 @@ function readConfig(): Config | undefined {
 function start(config: Config) {
   for (const warning of config.warnings) console.warn(`Warning: ${warning}`);
 
-  const server = serve({ fetch: createApp(config).fetch, hostname, port: config.port }, () => {
-    console.log(`${identity.displayName} API listening on http://localhost:${config.port}`);
+  const hasWeb = existsSync(path.join(webRoot, 'index.html'));
+  const app = createApp(config, hasWeb ? webRoot : undefined);
+  const server = serve({ fetch: app.fetch, hostname, port: config.port }, () => {
+    console.log(`${identity.displayName} is running at http://localhost:${config.port}`);
+    if (!hasWeb) console.log('Serving only the API. To add the web app, run: npm run build');
     console.log(`Emulator endpoint: ${config.endpoint.url.origin}`);
   });
   server.on('error', (error: NodeJS.ErrnoException) => {

@@ -3,6 +3,8 @@ export interface ApiError {
   message: string;
   requestId: string;
   retryable: boolean;
+  service?: string;
+  operation?: string;
 }
 
 export interface ApiErrorBody {
@@ -20,3 +22,22 @@ export type ConnectionStatus =
   | { state: 'unreachable'; code: string; message: string }
   /** Something answered, but not the way the configured backend should. */
   | { state: 'unhealthy'; message: string };
+
+export type SupportStatus = 'supported' | 'partial' | 'unsupported';
+
+export interface OperationCapability {
+  kind: 'read' | 'write';
+  status: SupportStatus;
+  paginated: boolean;
+  /** Explains any status other than supported, and known differences from AWS. */
+  note?: string;
+}
+
+export interface Capabilities {
+  /** Statuses were tested against `verifiedVersion`. `runningVersion` is absent when offline. */
+  backend: { name: string; verifiedVersion: string; runningVersion?: string };
+  services: Record<string, Record<string, OperationCapability>>;
+}
+
+/** Carries the region chosen in the region selector. */
+export const regionHeader = 'x-awsome-region';

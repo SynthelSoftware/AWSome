@@ -1,3 +1,8 @@
-import { defineConfig } from 'vitest/config';
+import { configDefaults, defineConfig } from 'vitest/config';
 
-export default defineConfig({ test: { include: ['{apps,packages}/*/src/**/*.test.ts'] } });
+export default defineConfig({
+  test: {
+    include: ['{apps,packages}/*/src/**/*.test.ts'],
+    exclude: [...configDefaults.exclude, '**/*.integration.test.ts'],
+  },
+});
