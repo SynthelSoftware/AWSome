@@ -159,3 +159,30 @@ test('recovers when a file of a page gets lost', async ({ page }) => {
   expect(loads).toBe(0);
   await expect(heading).toBeVisible();
 });
+
+test('shares usage data only after it was turned on', async ({ page }) => {
+  const toggle = page.getByRole('switch', { name: /Share anonymous usage data/ });
+  await page.goto('/settings');
+  await expect(page.getByRole('heading', { name: 'Your name' })).toBeVisible();
+  // The server of these tests has no PostHog project, so there is nothing to turn on.
+  await expect(toggle).toBeHidden();
+
+  // The server side has its own tests. Here it only answers, and nothing is stored on this computer.
+  let enabled = false;
+  await page.route('**/api/system/telemetry', async (route) => {
+    const body = route.request().postDataJSON() as { enabled: boolean } | null;
+    if (body) ({ enabled } = body);
+    const installationId = '7f0c2f0e-5d5b-4f0e-9a51-1f2b3c4d5e6f';
+    await route.fulfill({ json: { available: true, enabled, ...(enabled && { installationId }) } });
+  });
+  await page.reload();
+  await expect(toggle).not.toBeChecked();
+  await expectAccessible(page);
+  await toggle.click();
+  await expect(toggle).toBeChecked();
+  expect(enabled).toBe(true);
+  await expect(page.getByText('Installation ID: 7f0c2f0e')).toBeVisible();
+  await toggle.click();
+  await expect(toggle).not.toBeChecked();
+  expect(enabled).toBe(false);
+});

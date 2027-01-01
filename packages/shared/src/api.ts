@@ -61,3 +61,11 @@ export interface Capabilities {
 
 /** Carries the region chosen in the region selector. */
 export const regionHeader = 'x-awsome-region';
+
+export interface TelemetryStatus {
+  /** False when this build has no PostHog project, or DO_NOT_TRACK is set. */
+  available: boolean;
+  enabled: boolean;
+  /** Random, and only there while enabled. */
+  installationId?: string;
+}

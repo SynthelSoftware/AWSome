@@ -1,25 +1,42 @@
 import path from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
-import { isRegion, regionHeader, type Capabilities, type SystemConfig } from '@awsome/shared';
+import {
+  isRegion,
+  regionHeader,
+  type ApiErrorBody,
+  type Capabilities,
+  type SystemConfig,
+} from '@awsome/shared';
 import { Hono } from 'hono';
 import { createClients } from './aws.ts';
 import { bodyLimit } from 'hono/body-limit';
+import { z } from 'zod';
 import { secureHeaders } from 'hono/secure-headers';
 import type { Config } from './config.ts';
 import { getConnectionStatus, verifiedVersion } from './floci.ts';
 import { describeOperations, findOperation } from './operations.ts';
 import { fail, failFromAws } from './responses.ts';
 import { s3StreamingRoutes, uploadPath } from './services/s3/streaming.ts';
+import type { Telemetry } from './telemetry.ts';
 import type { Updater } from './update.ts';
 
 const maxJsonBytes = 1024 * 1024;
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
+
+const streamed: Record<string, string> = {
+  [uploadPath]: 'PutObject',
+  '/api/s3/objects/download': 'GetObject',
+};
+const readCode = async (response: Response) =>
+  ((await response.json().catch(() => undefined)) as ApiErrorBody | undefined)?.error.code ??
+  'Other';
 
 /** `webRoot` is the built web app. Without it only the API is served. */
 export function createApp(
   config: Pick<Config, 'endpoint' | 'region' | 'credentials' | 'maxUploadBytes'>,
   webRoot?: string,
   updater?: Updater,
+  telemetry?: Telemetry,
 ) {
   const app = new Hono();
   const clients = createClients(config);
@@ -106,6 +123,31 @@ export function createApp(
       return c.json(await updater.available());
     });
     app.post('/api/system/update', (c) => c.json(updater.start(), 202));
+  }
+
+  if (telemetry) {
+    app.get('/api/system/telemetry', (c) => {
+      c.header('Cache-Control', 'no-store');
+      return c.json(telemetry.status());
+    });
+    app.put('/api/system/telemetry', async (c) => {
+      const input = z
+        .strictObject({ enabled: z.boolean() })
+        .safeParse(await c.req.json().catch(() => undefined));
+      if (!input.success) return fail(c, 400, 'ValidationError', 'The request is not valid.');
+      telemetry.setEnabled(input.data.enabled);
+      return c.json(telemetry.status());
+    });
+    app.use('/api/:service/*', async (c, next) => {
+      const start = performance.now();
+      await next();
+      const [service = '', name = ''] = c.req.path.slice('/api/'.length).split(/\/(.*)/);
+      const operation = streamed[c.req.path] ?? (findOperation(service, name) && name);
+      // Only names from the registry are counted. A cancelled request says nothing.
+      if (!operation || !telemetry.status().enabled || c.req.raw.signal.aborted) return;
+      const code = c.res.ok ? undefined : await readCode(c.res.clone());
+      telemetry.used(service, operation, performance.now() - start, code);
+    });
   }
 
   app.route('/', s3StreamingRoutes(clients, config));

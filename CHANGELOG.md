@@ -6,6 +6,10 @@ All notable changes are listed here. The format is based on
 
 ## [Unreleased]
 
+### Added
+
+- Optional usage data, off by default. See [docs/TELEMETRY.md](docs/TELEMETRY.md).
+
 ## [0.1.0] - 2027-01-01
 
 First release. It is an early version: the security review was done by its own author, and browsers other

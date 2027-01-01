@@ -5,8 +5,10 @@ import path from 'node:path';
 import { identity } from '@awsome/shared';
 import { usage } from './config.ts';
 import { startEmulator, stopEmulator } from './emulator.ts';
-import { createPackageUpdater } from './packageUpdate.ts';
+import { getConnectionStatus } from './floci.ts';
+import { createPackageUpdater, updateCommand } from './packageUpdate.ts';
 import { readConfig, startServer } from './serve.ts';
+import { createTelemetry } from './telemetry.ts';
 
 const help = `Usage: awsome [options]   Start the emulator and the console
        awsome stop        Stop the emulator. Its data stays.
@@ -22,9 +24,21 @@ if (args[0] === 'stop' && args.length === 1) {
 } else {
   // A .env file is not read: the command may run in the folder of another project.
   const config = readConfig(args, help);
-  if (config && (await startEmulator(config.endpoint))) {
+  const { command, automatic } = updateCommand(import.meta.dirname);
+  const telemetry = createTelemetry({
+    env: process.env,
+    installedWith: !automatic
+      ? 'one-time'
+      : command[0] === 'brew'
+        ? 'homebrew'
+        : (command[0] as 'npm' | 'pnpm' | 'yarn' | 'bun'),
+    readEmulator: async () => config && getConnectionStatus(config.endpoint),
+  });
+  if (!config && process.exitCode) telemetry.failed('config-invalid');
+  if (config && (await startEmulator(config.endpoint, telemetry.failed))) {
     startServer(config, {
       webRoot: path.join(import.meta.dirname, 'web'),
+      telemetry,
       createUpdater: createPackageUpdater,
       onReady: (url) => {
         console.log('Press Ctrl+C to stop. The emulator keeps running until "awsome stop".');

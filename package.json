@@ -26,6 +26,7 @@
     "test:smoke": "node tests/smoke/startup.ts",
     "test:package": "node tests/smoke/package.ts",
     "test:update": "node tests/smoke/update.ts",
+    "posthog": "node scripts/posthog.ts",
     "build": "npm run build -w @awsome/web",
     "package": "node scripts/package.ts"
   },

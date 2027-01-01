@@ -4,6 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import type { TrustedEndpoint } from './endpoint.ts';
 import { getConnectionStatus } from './floci.ts';
+import type { StartFailure } from './telemetry.ts';
 
 // Docker may read only the home folder, and packages are often installed outside it.
 const folder = path.join(os.homedir(), '.awsome');
@@ -17,13 +18,17 @@ const compose = [
 ];
 
 /** Starts the emulator with Docker, unless another one is used. Says whether AWSome can start. */
-export async function startEmulator(endpoint: TrustedEndpoint): Promise<boolean> {
+export async function startEmulator(
+  endpoint: TrustedEndpoint,
+  onFailure: (code: StartFailure) => void,
+): Promise<boolean> {
   if (endpoint.url.origin !== 'http://localhost:4566') return true;
   const isRunning = (await getConnectionStatus(endpoint)).state === 'connected';
   const problem = dockerProblem();
   if (problem) {
     if (isRunning) return true;
-    console.error(problem);
+    console.error(problem.text);
+    onFailure(problem.code);
     return false;
   }
   copyFiles();
@@ -36,13 +41,14 @@ export async function startEmulator(endpoint: TrustedEndpoint): Promise<boolean>
   console.error(
     '\nThe emulator did not start. The lines above show the reason. If a port is in use, stop the program that uses it and try again.',
   );
+  onFailure('emulator-failed');
   return false;
 }
 
 export async function stopEmulator(): Promise<boolean> {
   const problem = dockerProblem();
   if (problem) {
-    console.error(problem);
+    console.error(problem.text);
     return false;
   }
   copyFiles();
@@ -64,7 +70,7 @@ function docker(...args: string[]): Promise<boolean> {
   });
 }
 
-function dockerProblem(): string | undefined {
+function dockerProblem(): { code: StartFailure; text: string } | undefined {
   const works = (...args: string[]) => spawnSync('docker', args, { timeout: 15_000 });
   const version = works('version');
   const install = {
@@ -81,12 +87,21 @@ function dockerProblem(): string | undefined {
   const system =
     process.platform === 'darwin' || process.platform === 'win32' ? process.platform : 'linux';
   if (version.error && 'code' in version.error && version.error.code === 'ENOENT') {
-    return `The emulator needs Docker, which was not found.\n${install[system]}\nThen run awsome again.`;
+    return {
+      code: 'docker-missing',
+      text: `The emulator needs Docker, which was not found.\n${install[system]}\nThen run awsome again.`,
+    };
   }
   if (version.status !== 0)
-    return `Docker is not running.\n${start[system]}\nThen run awsome again.`;
+    return {
+      code: 'docker-stopped',
+      text: `Docker is not running.\n${start[system]}\nThen run awsome again.`,
+    };
   if (works('compose', 'version').status !== 0) {
-    return `Docker Compose was not found.\n${system === 'darwin' ? 'Run: brew install docker-compose, and follow the note it prints about cliPluginsExtraDirs.' : 'Install the Docker Compose plugin.'}\nThen run awsome again.`;
+    return {
+      code: 'compose-missing',
+      text: `Docker Compose was not found.\n${system === 'darwin' ? 'Run: brew install docker-compose, and follow the note it prints about cliPluginsExtraDirs.' : 'Install the Docker Compose plugin.'}\nThen run awsome again.`,
+    };
   }
   return undefined;
 }

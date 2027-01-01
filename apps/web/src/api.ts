@@ -6,6 +6,7 @@ import {
   type ConnectionStatus,
   type SystemConfig,
   type AvailableUpdate,
+  type TelemetryStatus,
   type UpdateStatus,
 } from '@awsome/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -63,6 +64,20 @@ export const startUpdate = () =>
   requestJson<UpdateStatus>('/api/system/update', { method: 'POST' });
 export const readUpdate = (signal: AbortSignal) =>
   getJson<UpdateStatus>('/api/system/update', signal);
+
+export const telemetryKey = ['system', 'telemetry'];
+export function useTelemetry() {
+  return useQuery({
+    queryKey: telemetryKey,
+    queryFn: ({ signal }) => getJson<TelemetryStatus>('/api/system/telemetry', signal),
+  });
+}
+export const setTelemetry = (enabled: boolean) =>
+  requestJson<TelemetryStatus>('/api/system/telemetry', {
+    method: 'PUT',
+    headers: { 'content-type': 'application/json' },
+    body: JSON.stringify({ enabled }),
+  });
 
 /** Empty when everything is the newest. The server itself asks at most once an hour. */
 export function useAvailableUpdates() {

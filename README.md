@@ -124,6 +124,11 @@ receives credentials. AWSome never reads `~/.aws`.
 
 The [development guide](docs/DEVELOPMENT.md) describes the folders, rules, commands and tests.
 
+## Privacy
+
+AWSome sends no usage data unless you turn it on in the settings. [Usage data](docs/TELEMETRY.md) lists
+every field. To find updates, it asks GitHub or npm for the newest version.
+
 ## Known issues and support
 
 - Known problems and limits are in the [roadmap](docs/ROADMAP.md) and the
