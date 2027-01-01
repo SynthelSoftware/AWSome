@@ -1,16 +1,44 @@
+<div align="center">
+
+<img src="apps/web/public/favicon.svg" width="72" alt="">
+
 # AWSome
 
-An unofficial local console for AWS emulators.
+**Work with your local cloud from a console, not only the command line.**
 
-> Independent project. Not affiliated with, endorsed by or sponsored by Amazon Web Services. AWS and related marks are trademarks of Amazon.com, Inc. or its affiliates.
+AWSome is an open-source web console for AWS emulators. It runs on your own machine and refuses to connect to AWS.
 
-![A bucket's objects in AWSome](docs/console.png)
+[![CI](https://github.com/SynthelSoftware/AWSome/actions/workflows/ci.yml/badge.svg)](https://github.com/SynthelSoftware/AWSome/actions/workflows/ci.yml)
+[![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0f766e)](LICENSE)
+[![Node.js 24+](https://img.shields.io/badge/node-24%2B-0f766e)](package.json)
 
-**Early development.** With [Floci](https://github.com/floci-io/floci) as the emulator, you can manage
-S3: buckets, folders, uploads and downloads, versions, tags, encryption, public access, policies, CORS
-and lifecycle rules; IAM: users, groups, roles, policies and access keys; and VPC: subnets, route
-tables, gateways, security groups and network ACLs. Other services are not
-available yet. See the [roadmap](docs/ROADMAP.md).
+[Quick start](#quick-start) · [Roadmap](docs/ROADMAP.md) · [Supported operations](docs/SUPPORT_MATRIX.md) · [Contributing](CONTRIBUTING.md)
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console-dark.png">
+  <img src="docs/console.png" alt="The resource map of a VPC in AWSome, with the route table, internet access and network ACL of each subnet">
+</picture>
+
+</div>
+
+## What you can do
+
+| Service | In the console                                                                                                                                        |
+| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S3**  | Browse buckets and folders, upload and download files, restore versions, and edit tags, encryption, public access, policies, CORS and lifecycle rules |
+| **IAM** | Manage users, groups, roles, access keys and policies, with a check that explains mistakes in a policy                                                |
+| **VPC** | Build subnets, route tables, gateways, security groups and network ACLs, and see how they connect in a resource map                                   |
+
+EC2 is being built now. Lambda, DynamoDB, SQS, SNS, RDS and more are on the [roadmap](docs/ROADMAP.md).
+
+AWSome is in early development. The reference emulator is [Floci](https://github.com/floci-io/floci).
+
+## Why AWSome
+
+- **Learn the CLI as you click.** Forms and confirmation dialogs show the AWS CLI command for the change you are about to make.
+- **See what a deletion takes with it.** Deleting a VPC or an IAM user lists every step before anything is removed.
+- **Keep your real account out of it.** AWS domains are always refused, `~/.aws` is never read, and credentials never reach the browser.
+- **Trust the support list.** An operation is marked as supported only after a test has run it against the emulator.
 
 ## Requirements
 
@@ -23,6 +51,8 @@ The commands are the same on macOS, Windows and Linux. Start your Docker engine 
 (with Colima: `colima start`).
 
 ```
+git clone https://github.com/SynthelSoftware/AWSome.git
+cd AWSome
 npm ci
 docker compose up -d
 npm run dev
@@ -94,10 +124,15 @@ receives credentials. AWSome never reads `~/.aws`.
 Read [AGENTS.md](AGENTS.md) before contributing. Verified operations are listed in the
 [support matrix](docs/SUPPORT_MATRIX.md).
 
-## Contributors
+## Contributing
 
-- [@saarv3sh7](https://github.com/saarv3sh7)
+Bug reports, ideas and pull requests are welcome. Start with the [contributing guide](CONTRIBUTING.md).
+Report vulnerabilities [privately](SECURITY.md).
+
+Contributors: [@saarv3sh7](https://github.com/saarv3sh7)
 
 ## License
 
-[Apache-2.0](LICENSE)
+[Apache-2.0](LICENSE), © 2027 Synthel
+
+Independent project. Not affiliated with, endorsed by or sponsored by Amazon Web Services. AWS and related marks are trademarks of Amazon.com, Inc. or its affiliates.

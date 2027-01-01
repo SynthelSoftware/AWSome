@@ -4,14 +4,13 @@
 
 Updated: 2027-01-01
 
-- **Approved phase:** 3 (VPC), built and awaiting review. Phase 4 is not approved.
-- **Completed:** Phases 0A, 0B, 1, 2 and 3, except the code of conduct.
-- **In progress:** nothing.
+- **Approved phase:** 4 (EC2).
+- **Completed:** Phases 0A, 0B, 1, 2 and 3.
+- **In progress:** Phase 4. Key pairs, AMIs, volumes and snapshots were tried against Floci.
+  Launching instances was not.
 - **Failed tests:** none. 122 unit, 28 integration and 61 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
-  - CI passed on macOS, Windows and Linux for the Phase 2 code. Phase 3 is not pushed, so it has run
-    only on macOS.
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
     real console.
   - CLI commands: names and options match the AWS CLI reference, and Bash quoting is tested, but they
@@ -44,7 +43,7 @@ Updated: 2027-01-01
   - Not in the Phase 3 list and not offered: the "VPC and more" wizard, IPv6 and secondary CIDR blocks
     for VPCs and subnets, peering, endpoints, DHCP options, flow logs and changing the main route table.
   - Node.js runs the server's TypeScript directly, so the server has no build step yet.
-- **Next action:** user reviews Phase 3, then decides about pushing it, making the repository public and Phase 4 (EC2).
+- **Next action:** build the EC2 pages.
 
 ## Phase 0A: Foundation
 
@@ -82,7 +81,7 @@ Stop for review afterwards.
 - [x] Production single-process serving
 - [x] Startup smoke tests
 - [x] CONTRIBUTING, SECURITY, CHANGELOG, issue and pull request templates
-- [ ] CODE_OF_CONDUCT (needs a contact address)
+- [x] CODE_OF_CONDUCT
 - [x] ADRs for costly-to-reverse decisions
 - [x] Performance baseline
 

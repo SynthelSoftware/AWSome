@@ -13,4 +13,6 @@ Read [AGENTS.md](AGENTS.md) for the rules, architecture and commands. They apply
 Mark an operation as supported only when an integration test proves it. Never include AWS logos,
 icons, console code, console screenshots or copied documentation.
 
+Everyone taking part follows the [code of conduct](CODE_OF_CONDUCT.md).
+
 Contributions are licensed under [Apache-2.0](LICENSE).

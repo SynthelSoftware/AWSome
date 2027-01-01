@@ -3,7 +3,7 @@
 AWSome is in early development. Only the latest version receives fixes.
 
 **Report a vulnerability privately** with
-[GitHub's private reporting form](https://github.com/SynthelSoftware/awsome/security/advisories/new).
+[GitHub's private reporting form](https://github.com/SynthelSoftware/AWSome/security/advisories/new).
 Please do not open a public issue.
 
 Most useful to us: ways for a website to reach the local server, for AWSome to contact real AWS or
