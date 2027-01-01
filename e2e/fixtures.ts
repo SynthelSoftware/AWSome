@@ -450,6 +450,13 @@ export const test = base.extend<{
 });
 
 export async function expectAccessible(page: Page) {
+  // A button that is fading to its color has too little contrast for a moment. Spinners never end.
+  await page.evaluate(async () => {
+    const ending = document
+      .getAnimations()
+      .filter(({ effect }) => effect?.getComputedTiming().endTime !== Infinity);
+    await Promise.allSettled(ending.map(({ finished }) => finished));
+  });
   const { violations } = await new AxeBuilder({ page })
     .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
     .analyze();
