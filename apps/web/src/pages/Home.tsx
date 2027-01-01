@@ -1,4 +1,3 @@
-import { identity } from '@awsome/shared';
 import Box from '@cloudscape-design/components/box';
 import Button from '@cloudscape-design/components/button';
 import ColumnLayout from '@cloudscape-design/components/column-layout';
@@ -23,13 +22,7 @@ export function Home() {
   const connected = !isError && data?.state === 'connected' ? data : undefined;
 
   return (
-    <ContentLayout
-      header={
-        <Header variant="h1" description={identity.tagline}>
-          Console Home
-        </Header>
-      }
-    >
+    <ContentLayout header={<Header variant="h1">Console Home</Header>}>
       <SpaceBetween size="l">
         <Container header={<Header variant="h2">Emulator</Header>}>
           <KeyValuePairs

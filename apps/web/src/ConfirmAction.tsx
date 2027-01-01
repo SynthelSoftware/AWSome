@@ -19,40 +19,50 @@ export interface ConfirmProps {
   children: ReactNode;
   commands: Command[];
   success: string;
-  onDone?: () => void | Promise<void>;
+  /** Gets the answer to the last command. */
+  onDone?: (result: unknown) => void | Promise<void>;
+  /** Given by a menu: there is no button, and the dialog is open from the start. */
+  onClose?: (() => void) | undefined;
 }
 
 /** A button that shows what it is about to do, and does it after confirmation. */
 export function ConfirmAction({ runner, ...props }: ConfirmProps & { runner: Runner }) {
-  const { button, title, commands } = props;
+  const { button, title, commands, onClose } = props;
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(onClose !== undefined);
+  const hide = () => {
+    setOpen(false);
+    onClose?.();
+  };
   const run = useMutation({
     mutationFn: () => runCommands(runner, commands),
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       flashSuccess(props.success);
-      setOpen(false);
-      await props.onDone?.();
+      hide();
+      await props.onDone?.(result);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: runner.key }),
   });
   const close = () => {
-    if (!run.isPending) setOpen(false);
+    if (!run.isPending) hide();
   };
 
   return (
     <>
-      <Button
-        variant={props.primary ? 'primary' : 'normal'}
-        disabled={props.disabled ?? false}
-        disabledReason={props.disabledReason}
-        onClick={() => {
-          run.reset();
-          setOpen(true);
-        }}
-      >
-        {button}
-      </Button>
+      {!onClose && (
+        <Button
+          formAction="none"
+          variant={props.primary ? 'primary' : 'normal'}
+          disabled={props.disabled ?? false}
+          disabledReason={props.disabledReason}
+          onClick={() => {
+            run.reset();
+            setOpen(true);
+          }}
+        >
+          {button}
+        </Button>
+      )}
       <Modal
         visible={open}
         onDismiss={close}

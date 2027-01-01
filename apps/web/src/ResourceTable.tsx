@@ -11,6 +11,7 @@ import type { UseQueryResult } from '@tanstack/react-query';
 import { useState, type ReactNode } from 'react';
 import { ButtonRow } from './ButtonRow.tsx';
 import { ErrorAlert } from './ErrorAlert.tsx';
+import { usePanel } from './panel.tsx';
 import { usePreference } from './preferences.ts';
 
 export interface Column<Item> {
@@ -39,6 +40,11 @@ interface Props<Item> {
   actions?: (selected: Item[]) => ReactNode;
   /** More filters, next to the text filter. */
   filters?: ReactNode;
+  /** Details of the only selected row, shown below the page. */
+  panel?: (item: Item) => ReactNode;
+  /** Keeps the keys of the selected rows outside the table, such as between steps. */
+  chosen?: string[];
+  onChosen?: (keys: string[]) => void;
   /** A table on a page of its own, rather than in a tab. */
   fullPage?: boolean;
 }
@@ -50,7 +56,8 @@ export function ResourceTable<Item>(props: Props<Item>) {
   const { id, title, singular, plural, query, columns, keyOf, nameOf, selection, fullPage } = props;
   const [storedSize, setPageSize] = usePreference(`${id}.pageSize`);
   const [storedHidden, setHidden] = usePreference(`${id}.hidden`);
-  const [chosen, setChosen] = useState<string[]>([]);
+  const [ownChosen, setOwnChosen] = useState<string[]>([]);
+  const chosen = props.chosen ?? ownChosen;
   const pageSize = pageSizes.find((size) => String(size) === storedSize) ?? 25;
   const hidden = storedHidden?.split(',') ?? [];
   const contentDisplay = columns.map((column) => ({
@@ -70,6 +77,15 @@ export function ResourceTable<Item>(props: Props<Item>) {
     });
   // Kept as keys, so rows that were deleted or changed meanwhile are never acted on as they were.
   const selected = all.filter((item) => chosen.includes(keyOf(item)));
+
+  const only = props.panel && selected.length === 1 ? selected[0] : undefined;
+  usePanel(only && keyOf(only), () => ({ title: nameOf(only!), content: props.panel!(only!) }));
+  const choose = (keys: string[]) => {
+    if (!props.onChosen) return setOwnChosen(keys);
+    // Rows that a filter hides stay chosen.
+    const listed = new Set(all.map(keyOf));
+    props.onChosen([...chosen.filter((key) => !listed.has(key)), ...keys]);
+  };
 
   const none = (
     <Box textAlign="center" color="inherit">
@@ -106,7 +122,7 @@ export function ResourceTable<Item>(props: Props<Item>) {
         {...(selection && {
           selectionType: selection,
           selectedItems: selected,
-          onSelectionChange: ({ detail }) => setChosen(detail.selectedItems.map(keyOf)),
+          onSelectionChange: ({ detail }) => choose(detail.selectedItems.map(keyOf)),
         })}
         trackBy={keyOf}
         items={items}

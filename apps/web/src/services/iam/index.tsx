@@ -52,7 +52,12 @@ export const iam: ServiceDefinition = {
   ],
   routes: [
     { index: true, loader: () => redirect('/iam/users') },
-    page('create-user', 'Create user', async () => (await import('./Create.tsx')).CreateUser, help),
+    page(
+      'create-user',
+      'Create user',
+      async () => (await import('./Wizards.tsx')).CreateUser,
+      help,
+    ),
     page(
       'create-group',
       'Create user group',
@@ -62,7 +67,7 @@ export const iam: ServiceDefinition = {
     page(
       'create-role',
       'Create role',
-      async () => (await import('./Create.tsx')).CreateRole,
+      async () => (await import('./Wizards.tsx')).CreateRole,
       policyHelp,
     ),
     page(

@@ -2,6 +2,7 @@ import { ec2Tags, type Ec2ResourceType, type Tag } from '@awsome/shared';
 import Button from '@cloudscape-design/components/button';
 import FormField from '@cloudscape-design/components/form-field';
 import Input from '@cloudscape-design/components/input';
+import RadioGroup from '@cloudscape-design/components/radio-group';
 import Select from '@cloudscape-design/components/select';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import { useState, type ReactNode } from 'react';
@@ -34,8 +35,14 @@ interface DeleteResourceProps<K extends Kind> {
   kind: K;
   items: Resource<K>[];
   onDone?: () => void | Promise<void>;
+  onClose?: () => void;
 }
-export function DeleteResource<K extends Kind>({ kind, items, onDone }: DeleteResourceProps<K>) {
+export function DeleteResource<K extends Kind>({
+  kind,
+  items,
+  onDone,
+  onClose,
+}: DeleteResourceProps<K>) {
   const runner = useRunner();
   const { singular, plural } = kinds[kind];
   return (
@@ -51,6 +58,7 @@ export function DeleteResource<K extends Kind>({ kind, items, onDone }: DeleteRe
       }
       disabledReason={items.map((item) => whyNotDelete(kind, item)).find(Boolean)}
       {...(onDone && { onDone })}
+      onClose={onClose}
     />
   );
 }
@@ -172,4 +180,24 @@ export function LinkButton({
 
 export const Stack = ({ children }: { children: ReactNode }) => (
   <SpaceBetween size="l">{children}</SpaceBetween>
+);
+
+interface TenancyProps {
+  value: 'default' | 'dedicated';
+  onChange: (value: 'default' | 'dedicated') => void;
+}
+export const Tenancy = ({ value, onChange }: TenancyProps) => (
+  <FormField
+    label="Tenancy"
+    description="Dedicated means that instances run on hardware nobody else uses."
+  >
+    <RadioGroup
+      value={value}
+      onChange={({ detail }) => onChange(detail.value as 'default')}
+      items={[
+        { value: 'default', label: 'Default' },
+        { value: 'dedicated', label: 'Dedicated' },
+      ]}
+    />
+  </FormField>
 );

@@ -30,25 +30,31 @@ test('creates a user, gives it permissions and deletes it', async ({ page, iamNa
   await page.goto('/iam/users');
   await expect(page.getByRole('button', { name: 'Region: Global' })).toBeVisible();
   await button(page, 'Create user').click();
-  await button(page, 'Create user').click();
+  await button(page, 'Next').click();
   await expect(page.getByText('Enter a user name.')).toBeVisible();
   await page.getByLabel('User name').fill('not valid');
   await expect(page.getByText(/can contain only letters, numbers/)).toBeVisible();
   await page.getByLabel('User name').fill(iamName);
+  await button(page, 'Next').click();
+  await page.getByRole('radio', { name: 'Attach policies directly' }).click();
+  await page.getByLabel('Find policies by name').fill('AmazonS3ReadOnlyAccess');
+  await choose(page, 'AmazonS3ReadOnlyAccess').click();
+  // A choice survives going back and a filter that hides it.
+  await page.getByRole('button', { name: /Filter by type/ }).click();
+  await page.getByRole('option', { name: 'Customer managed' }).click();
+  await button(page, 'Previous').click();
+  await button(page, 'Next').click();
+  await button(page, 'Next').click();
+  await expect(page.getByText('AmazonS3ReadOnlyAccess', { exact: true })).toBeVisible();
   await button(page, 'Add tag').click();
   await page.getByLabel('Key of tag 1').fill('team');
   await page.getByLabel('Value of tag 1').fill('web');
-  await button(page, 'View CLI command').click();
+  await button(page, 'View CLI commands').click();
   await expect(page.getByText(/aws iam create-user/)).toContainText(`--user-name ${iamName}`);
   await button(page, 'Create user').click();
   await expect(page.getByText(`Successfully created user "${iamName}".`)).toBeVisible();
   await expect(page.getByText(`arn:aws:iam::000000000000:user/${iamName}`)).toBeVisible();
 
-  await button(page, 'Attach policies').click();
-  await page.getByLabel('Find policies by name').fill('AmazonS3ReadOnlyAccess');
-  await choose(page, 'AmazonS3ReadOnlyAccess').click();
-  await button(page, 'Attach policies').click();
-  await confirm(page, 'Attach policies');
   await expect(row(page, 'AmazonS3ReadOnlyAccess')).toContainText('AWS managed');
 
   await button(page, 'Create inline policy').click();
@@ -110,6 +116,28 @@ test('a deletion that stops halfway can be finished', async ({ page, iamName }) 
   await page.unroute('**/api/iam/DeleteUser');
   await confirm(page, 'Delete user');
   await expect(page.getByText(`Successfully deleted user "${iamName}".`)).toBeVisible();
+});
+
+test('a user can join a group while being created, and a failure can be retried', async ({
+  page,
+  iamName,
+}) => {
+  await callIam('CreateGroup', { GroupName: iamName });
+  await page.goto('/iam/create-user');
+  await page.getByLabel('User name').fill(iamName);
+  await button(page, 'Next').click();
+  await choose(page, iamName).click();
+  await button(page, 'Next').click();
+  await expectAccessible(page);
+  await page.route('**/api/iam/AddUserToGroup', (route) => route.abort());
+  await button(page, 'Create user').click();
+  await expect(page.getByText('Trying again continues where it stopped.')).toBeVisible();
+  await page.unroute('**/api/iam/AddUserToGroup');
+  // Creating the user again would fail, because it exists.
+  await button(page, 'Create user').click();
+  await expect(page.getByText(`Successfully created user "${iamName}".`)).toBeVisible();
+  const { Groups = [] } = await callIam('ListGroupsForUser', { UserName: iamName });
+  expect(Groups.map(({ GroupName }) => GroupName)).toEqual([iamName]);
 });
 
 test('shows a secret access key only once', async ({ page, iamName }) => {
@@ -175,11 +203,18 @@ test('manages a group and its members', async ({ page, iamName }) => {
 test('creates a role and edits who can use it', async ({ page, iamName }) => {
   await page.goto('/iam/create-role');
   await page.getByRole('radio', { name: 'AWS account' }).click();
-  await page.getByLabel('Role name').fill(iamName);
-  await button(page, 'Create role').click();
+  await button(page, 'Next').click();
   await expect(page.getByText('Enter a 12-digit account ID.')).toBeVisible();
   await page.getByRole('radio', { name: 'AWS service' }).click();
+  await button(page, 'Next').click();
+  await page.getByLabel('Find policies by name').fill('AmazonS3ReadOnlyAccess');
+  await choose(page, 'AmazonS3ReadOnlyAccess').click();
+  await button(page, 'Next').click();
   await button(page, 'Create role').click();
+  await expect(page.getByText('Enter a role name.')).toBeVisible();
+  await page.getByLabel('Role name').fill(iamName);
+  await button(page, 'Create role').click();
+  await expect(row(page, 'AmazonS3ReadOnlyAccess')).toBeVisible();
   await tab(page, 'Trust relationships');
   await expect(page.getByText(/ec2\.amazonaws\.com/)).toBeVisible();
 

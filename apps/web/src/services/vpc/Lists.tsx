@@ -1,12 +1,22 @@
-import type { Route } from '@awsome/shared';
+import type { Ec2Outputs, Route } from '@awsome/shared';
 import StatusIndicator, {
   type StatusIndicatorProps,
 } from '@cloudscape-design/components/status-indicator';
 import type { ReactNode } from 'react';
 import { formatDate } from '../../format.ts';
 import { ResourceTable, type Column } from '../../ResourceTable.tsx';
+import { ResourceActions } from './actions.tsx';
+import {
+  InternetGatewayDetail,
+  NatGatewayDetail,
+  NetworkAclDetail,
+  RouteTableDetail,
+  SecurityGroupDetail,
+  SubnetDetail,
+  VpcDetail,
+} from './Details.tsx';
 import { command, kinds, label, useInVpc, type Kind, type Resource } from './ec2.ts';
-import { DeleteResource, LinkButton, ResourceLink, VpcAction } from './parts.tsx';
+import { LinkButton, ResourceLink, VpcAction } from './parts.tsx';
 
 interface ListProps {
   /** Shows only this VPC's resources, in a tab. */
@@ -59,11 +69,10 @@ interface ResourceListProps<K extends Kind> extends ListProps {
   kind: K;
   description: string;
   columns: Column<Resource<K>>[];
-  actions?: (selected: Resource<K>[]) => ReactNode;
-  create?: ReactNode;
+  panel: (id: string) => ReactNode;
 }
 function ResourceList<K extends Kind>(props: ResourceListProps<K>) {
-  const { kind, vpcId, description, columns, actions, create } = props;
+  const { kind, vpcId, description, columns, panel } = props;
   const { title, singular, plural, type } = kinds[kind];
   return (
     <ResourceTable
@@ -77,19 +86,17 @@ function ResourceList<K extends Kind>(props: ResourceListProps<K>) {
       keyOf={({ Id }) => Id}
       nameOf={label}
       selection="multi"
+      {...(vpcId === undefined && { panel: ({ Id }: Resource<K>) => panel(Id) })}
       columns={columnsFor(kind, columns, vpcId)}
       actions={(selected) => (
         <>
-          {actions?.(selected)}
-          {kind !== 'address' && <DeleteResource kind={kind} items={selected} />}
-          {create ?? (
-            <LinkButton
-              primary={vpcId === undefined}
-              href={`/vpc/create-${type === 'natgateway' ? 'nat-gateway' : type}${vpcId ? `?vpc=${vpcId}` : ''}`}
-            >
-              {`Create ${singular}`}
-            </LinkButton>
-          )}
+          <ResourceActions kind={kind} items={selected} />
+          <LinkButton
+            primary={vpcId === undefined}
+            href={`/vpc/create-${type === 'natgateway' ? 'nat-gateway' : type}${vpcId ? `?vpc=${vpcId}` : ''}`}
+          >
+            {`Create ${singular}`}
+          </LinkButton>
         </>
       )}
     />
@@ -101,6 +108,7 @@ const yesNo = (value: boolean | undefined) => (value ? 'Yes' : 'No');
 export const VpcList = () => (
   <ResourceList
     kind="vpc"
+    panel={(id) => <VpcDetail id={id} />}
     description="A VPC is a private network in one Region."
     columns={[
       { id: 'state', header: 'State', cell: ({ State: state }) => <State>{state}</State> },
@@ -119,6 +127,7 @@ export const VpcList = () => (
 export const SubnetList = ({ vpcId }: ListProps) => (
   <ResourceList
     kind="subnet"
+    panel={(id) => <SubnetDetail id={id} />}
     {...(vpcId && { vpcId })}
     description="A subnet is a range of a VPC's addresses in one Availability Zone."
     columns={[
@@ -148,6 +157,7 @@ export const SubnetList = ({ vpcId }: ListProps) => (
 export const RouteTableList = ({ vpcId }: ListProps) => (
   <ResourceList
     kind="routeTable"
+    panel={(id) => <RouteTableDetail id={id} />}
     {...(vpcId && { vpcId })}
     description="A route table decides where a subnet's traffic goes."
     columns={[
@@ -168,6 +178,7 @@ export const RouteTableList = ({ vpcId }: ListProps) => (
 export const InternetGatewayList = ({ vpcId }: ListProps) => (
   <ResourceList
     kind="internetGateway"
+    panel={(id) => <InternetGatewayDetail id={id} />}
     {...(vpcId && { vpcId })}
     description="An internet gateway connects a VPC to the internet."
     columns={[
@@ -189,6 +200,7 @@ export const InternetGatewayList = ({ vpcId }: ListProps) => (
 export const NatGatewayList = ({ vpcId }: ListProps) => (
   <ResourceList
     kind="natGateway"
+    panel={(id) => <NatGatewayDetail id={id} />}
     {...(vpcId && { vpcId })}
     description="A NAT gateway lets private subnets reach out without being reachable."
     columns={[
@@ -219,9 +231,15 @@ export const NatGatewayList = ({ vpcId }: ListProps) => (
   />
 );
 
-export const AllocateAddress = () => (
+interface AllocateProps {
+  onDone?: (allocationId: string) => void;
+}
+export const AllocateAddress = ({ onDone }: AllocateProps) => (
   <VpcAction
-    primary
+    primary={!onDone}
+    {...(onDone && {
+      onDone: (result: unknown) => onDone((result as Ec2Outputs['AllocateAddress']).AllocationId),
+    })}
     button="Allocate Elastic IP address"
     title="Allocate Elastic IP address?"
     commands={[command('AllocateAddress', { Domain: 'vpc' })]}
@@ -285,6 +303,7 @@ export const AddressList = () => (
 export const SecurityGroupList = ({ vpcId }: ListProps) => (
   <ResourceList
     kind="securityGroup"
+    panel={(id) => <SecurityGroupDetail id={id} />}
     {...(vpcId && { vpcId })}
     description="A security group is a firewall for resources such as instances."
     columns={[
@@ -307,6 +326,7 @@ export const SecurityGroupList = ({ vpcId }: ListProps) => (
 export const NetworkAclList = ({ vpcId }: ListProps) => (
   <ResourceList
     kind="networkAcl"
+    panel={(id) => <NetworkAclDetail id={id} />}
     {...(vpcId && { vpcId })}
     description="A network ACL is a firewall for whole subnets."
     columns={[

@@ -155,7 +155,11 @@ export const vpc: ServiceDefinition = {
       lists((pages) => pages.NetworkAclList),
       details((pages) => pages.NetworkAclDetail),
       [
-        page('rule', 'Network ACL rule', async () => (await import('./Rules.tsx')).AclRule),
+        page(
+          'edit-rules',
+          'Edit rules',
+          async () => (await import('./EditAclRules.tsx')).EditAclRules,
+        ),
         edit('tags', 'Edit tags', (pages) => pages.NetworkAclTags),
       ],
     ),

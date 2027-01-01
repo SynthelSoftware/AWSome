@@ -19,6 +19,8 @@ export interface DeleteProps {
   plural: string;
   disabledReason?: string | undefined;
   onDone?: () => void | Promise<void>;
+  /** Given by a menu: there is no button, and the dialog is open from the start. */
+  onClose?: (() => void) | undefined;
 }
 
 interface PlanProps {
@@ -28,9 +30,13 @@ interface PlanProps {
 }
 
 export function DeleteButton(props: DeleteProps & PlanProps) {
-  const { runner, targets, singular, plural, disabledReason, onDone } = props;
+  const { runner, targets, singular, plural, disabledReason, onDone, onClose } = props;
   const queryClient = useQueryClient();
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(onClose !== undefined);
+  const hide = () => {
+    setOpen(false);
+    onClose?.();
+  };
   const [typed, setTyped] = useState('');
   const what = targets.length === 1 ? `${singular} "${targets[0]!.name}"` : plural;
   const plan = useQuery({
@@ -46,31 +52,33 @@ export function DeleteButton(props: DeleteProps & PlanProps) {
       flashSuccess(
         `Successfully deleted ${targets.length > 1 ? `${targets.length} ` : ''}${what}.`,
       );
-      setOpen(false);
+      hide();
       await onDone?.();
     },
     // After a failure this also makes a new plan, without the steps that worked.
     onSettled: () => queryClient.invalidateQueries({ queryKey: runner.key }),
   });
   const close = () => {
-    if (!remove.isPending) setOpen(false);
+    if (!remove.isPending) hide();
   };
   const expected = targets.length === 1 ? targets[0]!.name : 'delete';
   const ready = typed === expected && plan.isSuccess && !plan.isFetching;
 
   return (
     <>
-      <Button
-        disabled={targets.length === 0 || disabledReason !== undefined}
-        disabledReason={disabledReason}
-        onClick={() => {
-          setTyped('');
-          remove.reset();
-          setOpen(true);
-        }}
-      >
-        Delete
-      </Button>
+      {!onClose && (
+        <Button
+          disabled={targets.length === 0 || disabledReason !== undefined}
+          disabledReason={disabledReason}
+          onClick={() => {
+            setTyped('');
+            remove.reset();
+            setOpen(true);
+          }}
+        >
+          Delete
+        </Button>
+      )}
       <Modal
         visible={open}
         onDismiss={close}

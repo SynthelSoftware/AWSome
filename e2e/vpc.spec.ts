@@ -25,7 +25,56 @@ async function pick(page: Page, label: string, option: string | RegExp) {
   await page.getByRole('button', { name: new RegExp(`^${label}`) }).click();
   await page.getByRole('option', { name: option }).click();
 }
+/** Chooses something from the "Actions" menu of the page, which comes before any in a tab. */
+async function act(page: Page, name: string) {
+  await button(page, 'Actions').first().click();
+  await page.getByRole('menuitem', { name, exact: true }).click();
+}
+/** Opens the menu, checks why an item cannot be chosen, and closes the menu. */
+async function expectBlocked(page: Page, name: string) {
+  await button(page, 'Actions').first().click();
+  await expect(page.getByRole('menuitem', { name, exact: true })).toBeDisabled();
+  await page.keyboard.press('Escape');
+}
 const submit = (page: Page, name: string) => button(page, name).click();
+
+test('creates a whole network at once and continues after a failure', async ({ page, vpcName }) => {
+  await page.goto('/vpc/create-vpc');
+  await page.getByRole('radio', { name: 'VPC and more' }).click();
+  await page.getByLabel('Name tag auto-generation').fill(vpcName);
+  await page.getByLabel('IPv4 CIDR block').fill('10.40.0.0/16');
+  await page.getByRole('button', { name: '1 per AZ' }).click();
+  await expect(page.getByText(`${vpcName}-subnet-private2-us-east-1b`)).toBeVisible();
+  await submit(page, 'Customize subnet CIDR blocks');
+  await page.getByLabel('Public subnet 2 in us-east-1b').fill('10.40.0.0/24');
+  await expect(page.getByText('The range overlaps public subnet 1.')).toBeVisible();
+  await page.getByLabel('Public subnet 2 in us-east-1b').fill('10.40.64.0/24');
+  await expectAccessible(page);
+
+  await page.route('**/api/ec2/CreateRouteTable', (route) => route.abort());
+  await submit(page, 'Create VPC');
+  await expect(page.getByText('Stopped at "Create public route table"')).toBeVisible();
+  await expectAccessible(page);
+  await page.unroute('**/api/ec2/CreateRouteTable');
+  await submit(page, 'Continue');
+  await expect(
+    page.getByText('Successfully created the VPC and its resources', { exact: true }),
+  ).toBeVisible();
+
+  await submit(page, 'View VPC');
+  await expect(row(page, 'subnet-public2')).toContainText(/igw-/);
+  await expect(row(page, 'subnet-private1')).toContainText(/nat-/);
+  const Filters = [{ Name: 'tag:Name', Values: [`${vpcName}*`] }];
+  const { Vpcs = [] } = await callEc2('DescribeVpcs', { Filters });
+  expect(Vpcs).toHaveLength(1);
+  const { Subnets = [] } = await callEc2('DescribeSubnets', { Filters });
+  expect(Subnets.map(({ CidrBlock }) => CidrBlock).sort()).toEqual([
+    '10.40.0.0/20',
+    '10.40.128.0/20',
+    '10.40.144.0/20',
+    '10.40.64.0/24',
+  ]);
+});
 
 test('builds a public subnet from scratch', async ({ page, vpcName }) => {
   await page.goto('/vpc/vpcs');
@@ -57,11 +106,11 @@ test('builds a public subnet from scratch', async ({ page, vpcName }) => {
   await submit(page, 'Create internet gateway');
   await page.getByLabel('Name tag').fill(`${vpcName}-igw`);
   await submit(page, 'Create internet gateway');
-  await submit(page, 'Attach to VPC');
+  await act(page, 'Attach to VPC');
   await pick(page, 'VPC', new RegExp(vpcName));
   await submit(page, 'Attach internet gateway');
   await expect(page.getByText('Attached', { exact: true })).toBeVisible();
-  await expect(button(page, 'Delete')).toBeDisabled();
+  await expectBlocked(page, 'Delete internet gateway');
 
   await page.getByRole('link', { name: /^vpc-/ }).click();
   await tab(page, 'Route tables');
@@ -90,7 +139,7 @@ test('builds a public subnet from scratch', async ({ page, vpcName }) => {
   await expect(row(page, 'web')).toContainText('igw-');
   await expectAccessible(page);
 
-  await submit(page, 'Delete');
+  await act(page, 'Delete VPC');
   const dialog = page.getByRole('dialog');
   await expect(dialog.getByRole('listitem')).toHaveText([
     /^Detach internet gateway/,
@@ -112,7 +161,7 @@ test('edits DNS, public addresses and tags', async ({ page, vpcName }) => {
   const VpcId = await createVpc(vpcName);
   const SubnetId = await createSubnet(VpcId, 'one');
   await page.goto(`/vpc/vpcs/${VpcId}`);
-  await submit(page, 'Edit DNS settings');
+  await act(page, 'Edit VPC settings');
   await submit(page, 'Save changes');
   await expect(page.getByText('Nothing has changed.')).toBeVisible();
   await page.getByRole('checkbox', { name: 'Enable DNS hostnames' }).click();
@@ -123,7 +172,7 @@ test('edits DNS, public addresses and tags', async ({ page, vpcName }) => {
   ).toMatchObject({ EnableDnsHostnames: { Value: true } });
 
   await page.goto(`/vpc/subnets/${SubnetId}`);
-  await submit(page, 'Edit settings');
+  await act(page, 'Edit subnet settings');
   await page.getByRole('checkbox', { name: /Enable auto-assign/ }).click();
   await submit(page, 'Save changes');
   await expect(page.getByText('Enabled', { exact: true })).toBeVisible();
@@ -138,7 +187,10 @@ test('edits DNS, public addresses and tags', async ({ page, vpcName }) => {
 test('runs a NAT gateway and explains what blocks a deletion', async ({ page, vpcName }) => {
   const VpcId = await createVpc(vpcName);
   const SubnetId = await createSubnet(VpcId, 'one');
-  await page.goto('/vpc/elastic-ips');
+  await page.goto(`/vpc/create-nat-gateway?vpc=${VpcId}`);
+  await pick(page, 'Subnet', new RegExp(SubnetId));
+  await submit(page, 'Create NAT gateway');
+  await expect(page.getByText('A public NAT gateway needs an Elastic IP address.')).toBeVisible();
   const before = (await callEc2('DescribeAddresses', {})).Addresses ?? [];
   await submit(page, 'Allocate Elastic IP address');
   await confirm(page, 'Allocate Elastic IP address');
@@ -152,12 +204,10 @@ test('runs a NAT gateway and explains what blocks a deletion', async ({ page, vp
     Resources: [AllocationId],
     Tags: [{ Key: 'Name', Value: vpcName }],
   });
-
-  await page.goto(`/vpc/create-nat-gateway?vpc=${VpcId}`);
-  await pick(page, 'Subnet', new RegExp(SubnetId));
-  await submit(page, 'Create NAT gateway');
-  await expect(page.getByText('A public NAT gateway needs an Elastic IP address.')).toBeVisible();
-  await pick(page, 'Elastic IP address', new RegExp(vpcName));
+  // The new address is already chosen.
+  await expect(
+    page.getByRole('button', { name: new RegExp(`^Elastic IP address.*${AllocationId}`) }),
+  ).toBeVisible();
   await submit(page, 'Create NAT gateway');
   await expect(page.getByText('Available', { exact: true })).toBeVisible();
   await expect(page.getByText(PublicIp)).toBeVisible();
@@ -167,7 +217,7 @@ test('runs a NAT gateway and explains what blocks a deletion', async ({ page, vp
   await expect(button(page, 'Release')).toBeDisabled();
 
   await page.goto(`/vpc/vpcs/${VpcId}?tab=nat-gateways`);
-  await button(page, 'Delete').first().click();
+  await act(page, 'Delete VPC');
   await expect(page.getByText(/The VPC is still in use.*NAT Gateway nat-/)).toBeVisible();
   await expect(button(page, 'Delete VPC')).toBeDisabled();
   await submit(page, 'Cancel');
@@ -175,7 +225,7 @@ test('runs a NAT gateway and explains what blocks a deletion', async ({ page, vp
   await page.getByRole('link', { name: /^nat-/ }).click();
   await page.waitForURL(/nat-gateways\/nat-/);
   const id = new URL(page.url()).pathname.split('/').at(-1)!;
-  await submit(page, 'Delete');
+  await act(page, 'Delete NAT gateway');
   await page.getByLabel(/To confirm deletion/).fill(id);
   await confirm(page, 'Delete NAT gateway');
   await expect(page.getByText(`Successfully deleted NAT gateway "${id}".`)).toBeVisible();
@@ -244,7 +294,7 @@ test('manages security groups that refer to each other', async ({ page, vpcName 
 
   // The VPC cannot be deleted before the rule that links the groups.
   await page.goto(`/vpc/vpcs/${VpcId}`);
-  await submit(page, 'Delete');
+  await act(page, 'Delete VPC');
   await expect(page.getByText(/Delete rules of security group db/)).toBeVisible();
   await page.getByLabel(/To confirm deletion/).fill(VpcId);
   await confirm(page, 'Delete VPC');
@@ -257,28 +307,29 @@ test('manages network ACL rules and gives a subnet another ACL', async ({ page, 
   await page.goto(`/vpc/create-network-acl?vpc=${VpcId}`);
   await page.getByLabel('Name tag').fill('strict');
   await submit(page, 'Create network ACL');
-  await expect(row(page, 'rule 32767')).toContainText('*');
+  await expect(row(page, '^\\* ')).toContainText('Deny');
   const acl = new URL(page.url()).pathname.split('/').at(-1)!;
 
-  await submit(page, 'Add rule');
-  await expect(page.getByLabel('Rule number')).toHaveValue('100');
-  await pick(page, 'Protocol', 'TCP');
-  await page.getByLabel('Port range').fill('443');
-  await page.getByLabel('Source').fill('0.0.0.0/0');
-  await submit(page, 'Add rule');
+  await submit(page, 'Edit inbound rules');
+  await submit(page, 'Add new rule');
+  await expect(page.getByLabel('Rule number of rule 1')).toHaveValue('100');
+  await pick(page, 'Protocol Protocol of rule 1', 'TCP');
+  await submit(page, 'Save changes');
+  await expect(page.getByText('Enter a port or a range of ports.')).toBeVisible();
+  await page.getByLabel('Port range of rule 1').fill('443');
+  await submit(page, 'Add new rule');
+  await page.getByLabel('Rule number of rule 2').fill('100');
+  await expect(page.getByText('Use each rule number once.').first()).toBeVisible();
+  await page.getByLabel('Rule number of rule 2').fill('50');
+  await submit(page, 'Save changes');
   await expect(row(page, '443')).toContainText('Allow');
-  await choose(page, 'rule 100').click();
-  await submit(page, 'Edit');
-  await expect(page.getByLabel('Port range')).toHaveValue('443-443');
-  await page.getByRole('radio', { name: 'Deny' }).click();
+
+  await submit(page, 'Edit inbound rules');
+  await pick(page, 'Allow/Deny Allow or deny of rule 2', 'Deny');
+  await submit(page, 'Remove rule 1');
   await submit(page, 'Save changes');
   await expect(row(page, '443')).toContainText('Deny');
-  await choose(page, 'rule 32767').click();
-  await expect(button(page, 'Delete').last()).toBeDisabled();
-  await choose(page, 'rule 100').click();
-  await button(page, 'Delete').last().click();
-  await confirm(page, 'Delete');
-  await expect(row(page, '443')).toHaveCount(0);
+  await expect(page.getByRole('row', { name: /^50 / })).toHaveCount(0);
 
   await page.goto(`/vpc/subnets/${SubnetId}?tab=acl`);
   await submit(page, 'Edit network ACL association');
@@ -288,7 +339,7 @@ test('manages network ACL rules and gives a subnet another ACL', async ({ page, 
   await expect(row(page, 'strict')).toBeVisible();
 
   // Floci would otherwise keep the ACL in use for good.
-  await button(page, 'Delete').click();
+  await act(page, 'Delete subnet');
   await expect(page.getByRole('dialog').getByRole('listitem')).toHaveText([
     `Move subnet ${SubnetId} to the default network ACL`,
     `Delete subnet one (${SubnetId})`,
@@ -298,7 +349,10 @@ test('manages network ACL rules and gives a subnet another ACL', async ({ page, 
   await expect(page.getByText(`Successfully deleted subnet "${SubnetId}".`)).toBeVisible();
   await page.goto('/vpc/network-acls');
   await choose(page, `strict (${acl})`).click();
-  await button(page, 'Delete').click();
+  // The chosen row's details are below the list.
+  await expect(page.getByRole('tab', { name: 'Inbound rules' })).toBeVisible();
+  await expectAccessible(page);
+  await act(page, 'Delete network ACL');
   await page.getByLabel(/To confirm deletion/).fill(acl);
   await confirm(page, 'Delete network ACL');
   await expect(row(page, 'strict')).toHaveCount(0);
@@ -311,12 +365,13 @@ test('a route table in use cannot be deleted', async ({ page, vpcName }) => {
   const { RouteTableId } = RouteTable;
   await callEc2('AssociateRouteTable', { RouteTableId, SubnetId });
   await page.goto(`/vpc/route-tables/${RouteTableId}?tab=subnets`);
-  await expect(button(page, 'Delete')).toBeDisabled();
+  await expectBlocked(page, 'Delete route table');
   await choose(page, `one (${SubnetId})`).click();
   await submit(page, 'Disassociate');
   await confirm(page, 'Disassociate');
   await expect(page.getByText('No associated subnets')).toBeVisible();
-  await expect(button(page, 'Delete')).toBeEnabled();
+  await act(page, 'Delete route table');
+  await expect(page.getByRole('dialog')).toContainText(RouteTableId);
 });
 
 test('a resource of another Region is reported as missing', async ({ page, vpcName }) => {
@@ -350,7 +405,7 @@ const pagesToCheck = {
     'subnets/SUBNET/route-table',
     'route-tables/TABLE/edit-routes',
     'security-groups/GROUP/edit-rules?side=outbound',
-    'network-acls/ACL/rule?side=inbound',
+    'network-acls/ACL/edit-rules?side=inbound',
   ],
 };
 for (const colorScheme of ['light', 'dark'] as const) {

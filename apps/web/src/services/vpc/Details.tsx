@@ -4,11 +4,12 @@ import type { TabsProps } from '@cloudscape-design/components/tabs';
 import type { UseQueryResult } from '@tanstack/react-query';
 import type { ReactNode } from 'react';
 import { useNavigate, useParams } from 'react-router';
-import { Detail, EditButton, tagsTab } from '../../Detail.tsx';
+import { Detail, tagsTab } from '../../Detail.tsx';
 import { formatDate } from '../../format.ts';
 import { Load } from '../../Load.tsx';
 import { useRegion } from '../../preferences.ts';
 import { ResourceTable } from '../../ResourceTable.tsx';
+import { ResourceActions } from './actions.tsx';
 import {
   command,
   kinds,
@@ -30,7 +31,7 @@ import {
   State,
   SubnetList,
 } from './Lists.tsx';
-import { DeleteResource, LinkButton, ResourceLink, VpcAction } from './parts.tsx';
+import { LinkButton, ResourceLink, VpcAction } from './parts.tsx';
 import { destination } from './rows.ts';
 import { AclRules, GroupRules } from './Rules.tsx';
 
@@ -38,11 +39,16 @@ interface PageProps<K extends Kind> {
   kind: K;
   summary: (item: Resource<K>) => { label: string; value: ReactNode }[];
   tabs: (item: Resource<K>) => TabsProps.Tab[];
-  actions?: (item: Resource<K>) => ReactNode;
+  /** Set when shown in the panel below a list, otherwise taken from the address. */
+  id: string | undefined;
+}
+export interface PanelProps {
+  id?: string;
 }
 /** The detail page every kind shares: summary, its own tabs, tags, and deletion. */
-function ResourceDetail<K extends Kind>({ kind, summary, tabs, actions }: PageProps<K>) {
-  const id = useParams().id!;
+function ResourceDetail<K extends Kind>({ kind, summary, tabs, id: shown }: PageProps<K>) {
+  const params = useParams();
+  const id = shown ?? params.id!;
   const navigate = useNavigate();
   const [region] = useRegion();
   const { singular, path, type } = kinds[kind];
@@ -61,17 +67,15 @@ function ResourceDetail<K extends Kind>({ kind, summary, tabs, actions }: PagePr
         return (
           <Detail
             title={label(item)}
+            embedded={shown !== undefined}
             arn={owner && `arn:aws:ec2:${region}:${owner}:${type}/${id}`}
             summary={summary(item)}
             actions={
-              <>
-                {actions?.(item)}
-                <DeleteResource
-                  kind={kind}
-                  items={[item]}
-                  onDone={() => navigate(`/vpc/${path}`)}
-                />
-              </>
+              <ResourceActions
+                kind={kind}
+                items={[item]}
+                onDeleted={() => navigate(`/vpc/${path}`)}
+              />
             }
             tabs={[...tabs(item), tagsTab(item.Tags, pathOf(kind, id))]}
           />
@@ -93,12 +97,10 @@ function Dns({ id, attribute }: { id: string; attribute: 'Support' | 'Hostnames'
   return onOff(data?.[`EnableDns${attribute}`]?.Value);
 }
 
-export const VpcDetail = () => (
+export const VpcDetail = ({ id }: PanelProps) => (
   <ResourceDetail
+    id={id}
     kind="vpc"
-    actions={({ Id }) => (
-      <EditButton href={`${pathOf('vpc', Id)}/dns`}>Edit DNS settings</EditButton>
-    )}
     summary={(vpc) => [
       { label: 'State', value: <State>{vpc.State}</State> },
       {
@@ -218,12 +220,10 @@ function ResourceMap({ vpcId }: { vpcId: string }) {
   );
 }
 
-export const SubnetDetail = () => (
+export const SubnetDetail = ({ id }: PanelProps) => (
   <ResourceDetail
+    id={id}
     kind="subnet"
-    actions={({ Id }) => (
-      <EditButton href={`${pathOf('subnet', Id)}/edit`}>Edit settings</EditButton>
-    )}
     summary={(subnet) => [
       { label: 'State', value: <State>{subnet.State}</State> },
       { label: 'IPv4 CIDR', value: subnet.CidrBlock },
@@ -343,8 +343,9 @@ function Routes({ table, title, query, actions, editable }: RoutesProps) {
   );
 }
 
-export const RouteTableDetail = () => (
+export const RouteTableDetail = ({ id }: PanelProps) => (
   <ResourceDetail
+    id={id}
     kind="routeTable"
     summary={(table) => [
       inVpc(table.VpcId),
@@ -407,24 +408,10 @@ function TableSubnets({ table }: { table: Resource<'routeTable'> }) {
   );
 }
 
-export const InternetGatewayDetail = () => (
+export const InternetGatewayDetail = ({ id }: PanelProps) => (
   <ResourceDetail
+    id={id}
     kind="internetGateway"
-    actions={({ Id, Attachments }) => {
-      const VpcId = Attachments?.[0]?.VpcId;
-      return VpcId ? (
-        <VpcAction
-          button="Detach from VPC"
-          title="Detach internet gateway?"
-          commands={[command('DetachInternetGateway', { InternetGatewayId: Id, VpcId })]}
-          success="Successfully detached the internet gateway."
-        >
-          <b>{VpcId}</b> loses its connection to the internet.
-        </VpcAction>
-      ) : (
-        <EditButton href={`${pathOf('internetGateway', Id)}/attach`}>Attach to VPC</EditButton>
-      );
-    }}
     summary={({ Attachments }) => [
       { label: 'State', value: Attachments?.length ? 'Attached' : 'Detached' },
       ...(Attachments?.[0] ? [inVpc(Attachments[0].VpcId)] : []),
@@ -433,8 +420,9 @@ export const InternetGatewayDetail = () => (
   />
 );
 
-export const NatGatewayDetail = () => (
+export const NatGatewayDetail = ({ id }: PanelProps) => (
   <ResourceDetail
+    id={id}
     kind="natGateway"
     summary={(nat) => [
       { label: 'State', value: <State>{nat.State}</State> },
@@ -453,8 +441,9 @@ export const NatGatewayDetail = () => (
   />
 );
 
-export const SecurityGroupDetail = () => (
+export const SecurityGroupDetail = ({ id }: PanelProps) => (
   <ResourceDetail
+    id={id}
     kind="securityGroup"
     summary={(group) => [
       { label: 'Description', value: group.Description },
@@ -472,8 +461,9 @@ export const SecurityGroupDetail = () => (
   />
 );
 
-export const NetworkAclDetail = () => (
+export const NetworkAclDetail = ({ id }: PanelProps) => (
   <ResourceDetail
+    id={id}
     kind="networkAcl"
     summary={(acl) => [
       inVpc(acl.VpcId),

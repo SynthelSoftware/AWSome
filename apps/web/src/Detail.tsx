@@ -17,12 +17,52 @@ interface LayoutProps {
   actions: ReactNode;
   summary: { label: string; value: ReactNode }[];
   tabs: TabsProps.Tab[];
+  /** In the panel below a list: no heading or actions, and the summary is the first tab. */
+  embedded?: boolean;
 }
 
 /** What every detail page has: actions, a summary with the ARN, and tabs kept in the address. */
-export function Detail({ title, arn, actions, summary, tabs }: LayoutProps) {
+export function Detail({ title, arn, actions, summary, tabs: own, embedded }: LayoutProps) {
   const [params, setParams] = useSearchParams();
+  const details = (
+    <Container header={<Header variant="h2">{embedded ? 'Details' : 'Summary'}</Header>}>
+      <KeyValuePairs
+        columns={3}
+        items={[
+          ...(arn
+            ? [
+                {
+                  label: 'ARN',
+                  value: (
+                    <CopyToClipboard
+                      variant="inline"
+                      textToCopy={arn}
+                      textToDisplay={arn}
+                      copyButtonAriaLabel="Copy ARN"
+                      copySuccessText="ARN copied"
+                      copyErrorText="The ARN could not be copied"
+                    />
+                  ),
+                },
+              ]
+            : []),
+          ...summary,
+        ]}
+      />
+    </Container>
+  );
+  const tabs = embedded ? [{ id: 'details', label: 'Details', content: details }, ...own] : own;
   const active = tabs.find(({ id }) => id === params.get('tab')) ?? tabs[0]!;
+  const list = (
+    <Tabs
+      ariaLabel={`Details of ${title}`}
+      i18nStrings={{ scrollLeftAriaLabel: 'Scroll left', scrollRightAriaLabel: 'Scroll right' }}
+      tabs={tabs}
+      activeTabId={active.id}
+      onChange={({ detail }) => setParams({ tab: detail.activeTabId })}
+    />
+  );
+  if (embedded) return list;
   return (
     <ContentLayout
       header={
@@ -32,38 +72,8 @@ export function Detail({ title, arn, actions, summary, tabs }: LayoutProps) {
       }
     >
       <SpaceBetween size="l">
-        <Container header={<Header variant="h2">Summary</Header>}>
-          <KeyValuePairs
-            columns={3}
-            items={[
-              ...(arn
-                ? [
-                    {
-                      label: 'ARN',
-                      value: (
-                        <CopyToClipboard
-                          variant="inline"
-                          textToCopy={arn}
-                          textToDisplay={arn}
-                          copyButtonAriaLabel="Copy ARN"
-                          copySuccessText="ARN copied"
-                          copyErrorText="The ARN could not be copied"
-                        />
-                      ),
-                    },
-                  ]
-                : []),
-              ...summary,
-            ]}
-          />
-        </Container>
-        <Tabs
-          ariaLabel={`Details of ${title}`}
-          i18nStrings={{ scrollLeftAriaLabel: 'Scroll left', scrollRightAriaLabel: 'Scroll right' }}
-          tabs={tabs}
-          activeTabId={active.id}
-          onChange={({ detail }) => setParams({ tab: detail.activeTabId })}
-        />
+        {details}
+        {list}
       </SpaceBetween>
     </ContentLayout>
   );

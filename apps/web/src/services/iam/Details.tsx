@@ -26,7 +26,7 @@ import {
 import { GroupUsers, UserGroups } from './Members.tsx';
 import { Permissions } from './Permissions.tsx';
 
-const Document = ({ children }: { children: string }) => (
+export const Document = ({ children }: { children: string }) => (
   <Box variant="code">
     <span style={{ whiteSpace: 'pre-wrap', overflowWrap: 'anywhere' }}>{prettyJson(children)}</span>
   </Box>

@@ -2,10 +2,13 @@ import type { Ec2Outputs, Vpc } from '@awsome/shared';
 import FormField from '@cloudscape-design/components/form-field';
 import RadioGroup from '@cloudscape-design/components/radio-group';
 import Select from '@cloudscape-design/components/select';
-import { useState } from 'react';
+import SpaceBetween from '@cloudscape-design/components/space-between';
+import { useState, type ReactNode } from 'react';
 import { useSearchParams } from 'react-router';
 import { command, pathOf, useEc2, useResource, type Resource } from './ec2.ts';
-import { Pick, Stack, TextField, useNameAndTags, VpcForm } from './parts.tsx';
+import { AllocateAddress } from './Lists.tsx';
+import { Pick, Stack, TextField, Tenancy, useNameAndTags, VpcForm } from './parts.tsx';
+import { VpcAndMore } from './VpcAndMore.tsx';
 
 /** The VPC to start with, when the page was opened from one. */
 function useVpcChoice() {
@@ -19,18 +22,38 @@ const blocks = (vpc: Vpc) =>
   vpc.CidrBlockAssociationSet?.map(({ CidrBlock }) => CidrBlock).join(', ') || vpc.CidrBlock;
 
 export function CreateVpc() {
+  const [more, setMore] = useState(false);
+  const choice = (
+    <FormField label="Resources to create">
+      <RadioGroup
+        value={more ? 'more' : 'only'}
+        onChange={({ detail }) => setMore(detail.value === 'more')}
+        items={[
+          { value: 'only', label: 'VPC only' },
+          {
+            value: 'more',
+            label: 'VPC and more',
+            description: 'Also creates subnets, route tables and gateways.',
+          },
+        ]}
+      />
+    </FormField>
+  );
+  return more ? <VpcAndMore choice={choice} /> : <VpcOnly choice={choice} />;
+}
+
+function VpcOnly({ choice }: { choice: ReactNode }) {
   const [cidr, setCidr] = useState('');
-  const [tenancy, setTenancy] = useState('default');
+  const [tenancy, setTenancy] = useState<'default' | 'dedicated'>('default');
   const tags = useNameAndTags('vpc');
   return (
     <VpcForm
       title="Create VPC"
-      description="Creates only the VPC. Add subnets and gateways afterwards."
       submitText="Create VPC"
       commands={[
         command('CreateVpc', {
           CidrBlock: cidr,
-          InstanceTenancy: tenancy as 'default',
+          InstanceTenancy: tenancy,
           ...tags.input,
         }),
       ]}
@@ -40,6 +63,7 @@ export function CreateVpc() {
     >
       {(error, field) => (
         <Stack>
+          {choice}
           {tags.nameField}
           <TextField
             title="IPv4 CIDR"
@@ -49,19 +73,7 @@ export function CreateVpc() {
             constraint="The size must be between /16 and /28. You cannot change it later."
             error={field === 'CidrBlock' ? error : undefined}
           />
-          <FormField
-            label="Tenancy"
-            description="Dedicated means that instances run on hardware nobody else uses."
-          >
-            <RadioGroup
-              value={tenancy}
-              onChange={({ detail }) => setTenancy(detail.value)}
-              items={[
-                { value: 'default', label: 'Default' },
-                { value: 'dedicated', label: 'Dedicated' },
-              ]}
-            />
-          </FormField>
+          <Tenancy value={tenancy} onChange={setTenancy} />
           {tags.tagsField(error !== undefined)}
         </Stack>
       )}
@@ -277,16 +289,18 @@ export function CreateNatGateway() {
             />
           </FormField>
           {type === 'public' && (
-            <Pick
-              kind="address"
-              value={address}
-              onChange={setAddress}
-              title="Elastic IP address"
-              description="Allocate one on the Elastic IPs page if there is none."
-              accept={(item: Resource<'address'>) => !item.AssociationId}
-              detail={(item: Resource<'address'>) => item.PublicIp}
-              error={field === undefined ? error : undefined}
-            />
+            <SpaceBetween size="xs">
+              <Pick
+                kind="address"
+                value={address}
+                onChange={setAddress}
+                title="Elastic IP address"
+                accept={(item: Resource<'address'>) => !item.AssociationId}
+                detail={(item: Resource<'address'>) => item.PublicIp}
+                error={field === undefined ? error : undefined}
+              />
+              <AllocateAddress onDone={setAddress} />
+            </SpaceBetween>
           )}
           {tags.tagsField(error !== undefined)}
         </Stack>

@@ -8,7 +8,7 @@ Updated: 2027-01-01
 - **Completed:** Phases 0A, 0B, 1, 2 and 3.
 - **In progress:** Phase 4. Key pairs, AMIs, volumes and snapshots were tried against Floci.
   Launching instances was not.
-- **Failed tests:** none. 126 unit, 28 integration and 61 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 132 unit, 28 integration and 63 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
@@ -26,7 +26,7 @@ Updated: 2027-01-01
   - `compose.yaml` publishes only port 4566. RDS endpoints (7001-7099) need more ports in Phase 7.
 - **Decisions:**
   - Public home is the company GitHub organization, https://github.com/SynthelSoftware (decided
-    2027-01-01). Creating the repository, pushing and publishing each still need separate approval.
+    2027-01-01). Finished, tested work is pushed to `main`. Releases and npm need separate approval.
   - Hosts named with `--allow-endpoint` must still resolve to a private or loopback address.
   - The bucket list selects one bucket at a time, like AWS.
   - Browser tests use installed Google Chrome. Playwright's own browser does not support macOS 13.
@@ -36,11 +36,13 @@ Updated: 2027-01-01
   - Deleting in IAM first removes what is in the way, as the AWS console does. The dialog lists every step.
   - Not in the Phase 2 list and not offered: console passwords, MFA, permissions boundaries, instance
     profiles, identity providers and renaming users.
-  - Users and roles get their permissions after creation, not in a wizard.
+  - Users and roles are created in steps, as in the AWS console.
+  - "VPC and more" starts with the values of the example in the AWS documentation. AWS does not publish
+    its naming pattern, so the names are AWSome's own. It does not offer IPv6 or VPC endpoints.
   - Pages are built from the public AWS documentation for every service, without screenshots.
   - Deleting a VPC first deletes what belongs to it, as the AWS console does. The dialog lists every
     step, and network interfaces, such as those of NAT gateways, block it.
-  - Not in the Phase 3 list and not offered: the "VPC and more" wizard, IPv6 and secondary CIDR blocks
+  - Not in the Phase 3 list and not offered: IPv6 and secondary CIDR blocks
     for VPCs and subnets, peering, endpoints, DHCP options, flow logs and changing the main route table.
   - In Floci, rebooting a stopped EC2 instance keeps it from starting again. Offer Reboot only for
     running instances. Floci also accepts instance types that do not exist.
@@ -156,12 +158,12 @@ colors and notice.
 
 - [x] Edit all security group rules on one page.
 - [x] Edit all routes on one page.
-- [ ] Edit all network ACL rules on one page.
-- [ ] Actions menus.
-- [ ] Details below a list when a row is selected.
-- [ ] "VPC and more", with a preview.
-- [ ] Allocate an Elastic IP address while creating a NAT gateway.
-- [ ] Steps for creating IAM users and roles.
+- [x] Edit all network ACL rules on one page.
+- [x] Actions menus. VPC only; IAM and S3 use buttons.
+- [x] Details below a list when a row is selected. VPC only, without Elastic IPs.
+- [x] "VPC and more", with a preview.
+- [x] Allocate an Elastic IP address while creating a NAT gateway.
+- [x] Steps for creating IAM users and roles.
 - [ ] Compare every S3, IAM and VPC page with the real console.
 
 ## Phase 4: EC2
@@ -236,17 +238,56 @@ Stop for review afterwards.
 
 Stop for review afterwards.
 
-## Phase 8: Additional services
+## Phase 8: Integration, configuration and containers
 
-- [ ] EventBridge.
+- [ ] EventBridge and EventBridge Scheduler.
 - [ ] Step Functions.
 - [ ] Secrets Manager.
 - [ ] Parameter Store.
-- [ ] ECS.
+- [ ] KMS.
 - [ ] ECR.
-- [ ] Capability verification.
-- [ ] Integration tests.
-- [ ] Playwright workflows.
-- [ ] Performance report.
+- [ ] ECS.
+- [ ] Integration tests, Playwright workflows and performance report.
 
-Stop for review afterwards.
+## Phase 9: Web applications
+
+- [ ] Elastic Load Balancing.
+- [ ] EC2 Auto Scaling.
+- [ ] Route 53.
+- [ ] Certificate Manager.
+- [ ] CloudFront.
+- [ ] Cognito.
+- [ ] SES.
+- [ ] CloudWatch metrics and alarms.
+- [ ] Integration tests, Playwright workflows and performance report.
+
+## Phase 10: Data and delivery
+
+- [ ] EKS.
+- [ ] ElastiCache.
+- [ ] Kinesis and Firehose.
+- [ ] MSK and Amazon MQ.
+- [ ] Glue and Athena.
+- [ ] OpenSearch.
+- [ ] Redshift.
+- [ ] EFS.
+- [ ] Batch.
+- [ ] CodeBuild, CodePipeline and CodeDeploy.
+- [ ] Integration tests, Playwright workflows and performance report.
+
+## Later, on request
+
+Floci answers for these, but few people practise them locally, or the emulator gives fixed answers:
+AppSync, Backup, Bedrock, CloudTrail, Config, DMS, DocumentDB, Elastic Beanstalk, EMR, GuardDuty, IoT,
+Lake Formation, Lightsail, MemoryDB, Neptune, Organizations, SageMaker, Textract, Transcribe, Transfer
+Family, WAF and about 50 more.
+
+## Not practical
+
+Floci 2.8.0 does not offer these, so there is nothing for AWSome to manage: CodeCommit, Glacier,
+MediaConvert, Private CA, Serverless Application Repository, Shield and Support. Neither do products
+without an emulator, such as WorkSpaces, FSx, GameLift, Direct Connect and Outposts.
+
+How this was decided: on 2027-01-01, read-only operations of 146 AWS SDK clients were called on Floci
+2.8.0, and 137 answered. That shows a service responds, not that changes work. Each operation is still
+tested before the console offers it.

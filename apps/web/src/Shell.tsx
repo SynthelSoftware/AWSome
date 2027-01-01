@@ -11,6 +11,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import { ConnectionAlert } from './Connection.tsx';
 import { FlashMessages } from './flash.tsx';
+import { DetailsPanel, PanelContext, type Panel } from './panel.tsx';
 import { useRecentServices, useRegion, useTheme } from './preferences.ts';
 import { services, type PageHandle } from './services/index.ts';
 
@@ -30,6 +31,8 @@ export function Shell() {
   const [region, setRegion] = useRegion();
   const { isDark, setTheme } = useTheme();
   const [, visit] = useRecentServices();
+  const [panel, setPanel] = useState<Panel>();
+  const [panelOpen, setPanelOpen] = useState(true);
   const crumbs = useMatches().flatMap(({ pathname: path, handle, params }) => {
     if (!handle) return [];
     const { title, help } = handle as PageHandle;
@@ -187,7 +190,15 @@ export function Shell() {
             </HelpPanel>
           )
         }
-        content={<Outlet />}
+        {...(panel && { splitPanel: <DetailsPanel {...panel} /> })}
+        splitPanelOpen={panelOpen}
+        splitPanelPreferences={{ position: 'bottom' }}
+        onSplitPanelToggle={({ detail }) => setPanelOpen(detail.open)}
+        content={
+          <PanelContext value={setPanel}>
+            <Outlet />
+          </PanelContext>
+        }
       />
       {/* Matches the Cloudscape page background, which does not reach below the app layout. */}
       <footer id="footer" style={{ backgroundColor: isDark ? '#161d26' : '#ffffff' }}>
