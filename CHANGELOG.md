@@ -1,6 +1,12 @@
 # Changelog
 
-## Unreleased
+All notable changes are listed here. The format is based on
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions will follow
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html).
+
+## [Unreleased]
+
+### Added
 
 - Console shell with region selector, search, themes and live emulator status.
 - S3: buckets, objects, folders, streaming uploads and downloads, versions, tags, encryption,
@@ -18,6 +24,14 @@
 - Updates of AWSome and Floci from the account menu, shown only when there are some.
 - All 34 standard AWS Regions, with the local time of each.
 - Services menu, favorites and recently visited services.
-- Security: websites can no longer reach the emulator, links to function code cannot lead to another
-  server, and hidden CloudFormation values stay out of CLI commands. Run `docker compose up -d` once.
 - Capability report, `npm run doctor` and single-process production mode.
+
+### Fixed
+
+- An update starts every container that the new version brings.
+- The AWS CLI command for launching EC2 instances uses an option that the AWS CLI accepts.
+
+### Security
+
+- Websites can no longer reach the emulator, links to function code cannot lead to another
+  server, and hidden CloudFormation values stay out of CLI commands. Run `docker compose up -d` once.

@@ -1,0 +1,10 @@
+name: Question
+description: Ask how something works
+body:
+  - type: textarea
+    id: question
+    attributes:
+      label: What would you like to know?
+      description: The README, support matrix and roadmap may already have the answer.
+    validations:
+      required: true

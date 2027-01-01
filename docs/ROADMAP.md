@@ -7,13 +7,13 @@ Updated: 2027-01-01
 - **Approved phases:** 4 to 8, in order, with a report after each.
 - **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5, 6, 7 and 8.
 - **Next action:** none approved. Before a release: an independent security review.
-- **Failed tests:** none. 199 unit, 50 integration and 101 browser tests pass, and the smoke test passes. 1 browser test was skipped.
+- **Failed tests:** none. 200 unit, 50 integration and 102 browser tests pass, and so do the startup and update tests.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - All service pages follow the public AWS documentation. They have not been compared with the real
     console.
-  - CLI commands: names and options match the AWS CLI reference, and Bash quoting is tested, but they
-    have not been run with the AWS CLI.
+  - CLI commands: AWS CLI 2.44.11 accepts all 305 that the browser tests produced, for 257 operations. Their
+    results were not compared with those of AWSome.
   - Floci can enforce IAM policies and security groups, but only when told to. Neither is tested.
   - NAT gateway states other than available: Floci creates and deletes them at once.
 - **Known issues:**

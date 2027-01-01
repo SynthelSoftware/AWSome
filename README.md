@@ -122,33 +122,23 @@ Limitation: a host you allow is trusted completely, so name only machines you co
 Browser → local Node.js server → emulator. The browser never contacts the emulator and never
 receives credentials. AWSome never reads `~/.aws`.
 
-- `apps/web`: React console
-- `apps/server`: Hono API server
-- `packages/shared`: branding and API types
+The [development guide](docs/DEVELOPMENT.md) describes the folders, rules, commands and tests.
 
-## Development
+## Known issues and support
 
-| Command                    | Does                                                  |
-| -------------------------- | ----------------------------------------------------- |
-| `npm run dev`              | Starts the API and web app                            |
-| `npm test`                 | Unit tests                                            |
-| `npm run typecheck`        | TypeScript checks                                     |
-| `npm run lint`             | ESLint and formatting check                           |
-| `npm run format`           | Fixes formatting                                      |
-| `npm run test:integration` | Tests against a running Floci                         |
-| `npm run test:smoke`       | Checks that the built app starts                      |
-| `npm run test:e2e`         | Browser tests; needs a build, Floci and Google Chrome |
-| `npm start`                | Runs the built app                                    |
-| `npm run doctor`           | Diagnoses setup problems                              |
-| `npm run build`            | Builds the web app                                    |
-
-Read [the contributing guide](CONTRIBUTING.md) first. Verified operations are listed in the
-[support matrix](docs/SUPPORT_MATRIX.md).
+- Known problems and limits are in the [roadmap](docs/ROADMAP.md) and the
+  [support matrix](docs/SUPPORT_MATRIX.md).
+- If something does not work, run `npm run doctor` first.
+- For questions, problems and ideas,
+  [open an issue](https://github.com/SynthelSoftware/AWSome/issues/new/choose).
 
 ## Contributing
 
 Bug reports, ideas and pull requests are welcome. Start with the [contributing guide](CONTRIBUTING.md).
 Report vulnerabilities [privately](SECURITY.md).
+
+AWSome is maintained by [Synthel](https://github.com/SynthelSoftware). [Governance](GOVERNANCE.md) explains
+how decisions are made.
 
 ## License
 

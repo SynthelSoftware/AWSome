@@ -4,7 +4,12 @@ AWSome is in early development. Only the latest version receives fixes.
 
 **Report a vulnerability privately** with
 [GitHub's private reporting form](https://github.com/SynthelSoftware/AWSome/security/advisories/new).
-Please do not open a public issue.
+Please do not open a public issue, and keep the report
+confidential until a fix is published.
+
+Helpful details: the version or commit, your system, the steps to repeat the problem, what an attacker
+gains, and whether it is already public. Reports are handled on a best-effort basis. You will hear
+whether yours was accepted, and when it is fixed.
 
 Most useful to us: ways for a website to reach the local server, for AWSome to contact real AWS or
 an endpoint the user did not allow, or for credentials to leave the server. The design is described
