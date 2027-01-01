@@ -1,0 +1,114 @@
+import http from 'node:http';
+import type { AddressInfo } from 'node:net';
+import { afterEach, expect, test } from 'vitest';
+import { createApp } from './app.ts';
+import { trustEndpoint } from './endpoint.ts';
+
+const servers: http.Server[] = [];
+afterEach(() => {
+  for (const server of servers.splice(0)) {
+    server.closeAllConnections();
+    server.close();
+  }
+});
+
+const app = appFor('http://localhost:4566');
+
+function appFor(endpoint: string) {
+  return createApp({ endpoint: trustEndpoint(endpoint), region: 'eu-west-1' });
+}
+
+function request(path: string, init: RequestInit & { headers?: Record<string, string> } = {}) {
+  return app.request(path, { ...init, headers: { host: 'localhost:3000', ...init.headers } });
+}
+
+/** A stand-in program on the port. Real Floci behaviour is covered by integration tests. */
+async function statusFrom(listener: http.RequestListener) {
+  const server = http.createServer(listener);
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  return status(`http://127.0.0.1:${(server.address() as AddressInfo).port}`);
+}
+
+async function status(endpoint: string) {
+  const response = await appFor(endpoint).request('/api/system/status', {
+    headers: { host: 'localhost:3000' },
+  });
+  return response.json();
+}
+
+test('config exposes the endpoint and region but no credentials', async () => {
+  const response = await request('/api/system/config');
+  expect(await response.json()).toEqual({
+    endpoint: 'http://localhost:4566',
+    defaultRegion: 'eu-west-1',
+  });
+});
+
+test.each(['evil.test', 'localhost.evil.test:3000', '192.168.1.5:3000', ''])(
+  'rejects Host %j',
+  async (host) => {
+    expect((await request('/api/system/config', { headers: { host } })).status).toBe(403);
+  },
+);
+
+test.each(['localhost:3000', '127.0.0.1:3000', '[::1]:3000'])('accepts Host %s', async (host) => {
+  expect((await request('/api/system/config', { headers: { host } })).status).toBe(200);
+});
+
+test.each<Record<string, string>>([
+  { origin: 'https://evil.test' },
+  { origin: 'null' },
+  { origin: 'http://localhost:9999' },
+  { 'sec-fetch-site': 'cross-site' },
+])('rejects a read with %j', async (headers) => {
+  expect((await request('/api/system/config', { headers })).status).toBe(403);
+});
+
+test('writes need a matching Origin', async () => {
+  const write = (headers: Record<string, string>) =>
+    request('/api/none', { method: 'POST', body: '{}', headers });
+  expect((await write({})).status).toBe(403);
+  expect((await write({ origin: 'https://evil.test' })).status).toBe(403);
+  // 404 shows it passed the checks and reached routing.
+  expect((await write({ origin: 'http://localhost:3000' })).status).toBe(404);
+});
+
+test('rejects large bodies and uses one error format', async () => {
+  const response = await request('/api/none', {
+    method: 'POST',
+    body: 'x'.repeat(1024 * 1024 + 1),
+    headers: { origin: 'http://localhost:3000', 'content-length': String(1024 * 1024 + 1) },
+  });
+  expect(response.status).toBe(413);
+  expect(await response.json()).toEqual({
+    error: {
+      code: 'RequestTooLarge',
+      message: expect.any(String),
+      requestId: expect.any(String),
+      retryable: false,
+    },
+  });
+});
+
+test('reports a closed port as unreachable', async () => {
+  expect(await status('http://127.0.0.1:1')).toMatchObject({
+    state: 'unreachable',
+    code: 'ECONNREFUSED',
+  });
+});
+
+test('reports a silent program as a timeout', async () => {
+  expect(await statusFrom(() => {})).toMatchObject({ state: 'unreachable', code: 'Timeout' });
+});
+
+test('does not call another program connected, or follow its redirects', async () => {
+  expect(await statusFrom((_, response) => response.end('<h1>hi</h1>'))).toMatchObject({
+    state: 'unhealthy',
+  });
+  expect(
+    await statusFrom((_, response) =>
+      response.writeHead(302, { location: 'http://169.254.169.254/' }).end(),
+    ),
+  ).toMatchObject({ state: 'unhealthy', message: expect.stringContaining('302') });
+});
