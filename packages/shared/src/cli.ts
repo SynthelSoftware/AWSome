@@ -7,6 +7,15 @@ export function cliCommand(
 ): string {
   const options = Object.entries(call.input).flatMap(([name, value]: [string, unknown]) => {
     if (value === undefined) return [];
+    // The CLI has its own names for these EC2 options.
+    if (call.service === 'ec2' && name === 'Egress') return [value ? '--egress' : '--ingress'];
+    if (call.service === 'ec2' && name === 'Icmp') {
+      return [`--icmp-type-code ${quote(JSON.stringify(value), shell)}`];
+    }
+    if (name === 'MapPublicIpOnLaunch') {
+      const { Value } = value as { Value: boolean };
+      return [Value ? '--map-public-ip-on-launch' : '--no-map-public-ip-on-launch'];
+    }
     const flag = `--${kebab(name)}`;
     if (typeof value === 'boolean') return [value ? flag : `--no-${kebab(name)}`];
     const text = typeof value === 'object' ? JSON.stringify(value) : String(value);

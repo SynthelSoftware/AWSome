@@ -1,5 +1,6 @@
 export * from './api.ts';
 export * from './cli.ts';
+export * from './ec2.ts';
 export * from './iam.ts';
 export * from './identity.ts';
 export * from './policy.ts';

@@ -1,4 +1,5 @@
 import os from 'node:os';
+import { EC2Client } from '@aws-sdk/client-ec2';
 import { IAMClient } from '@aws-sdk/client-iam';
 import { S3Client } from '@aws-sdk/client-s3';
 import type { Config } from './config.ts';
@@ -22,17 +23,20 @@ export function createClients({ endpoint, credentials }: Pick<Config, 'endpoint'
       connectionTimeout: 3000,
     },
   };
-  const s3 = new Map<string, S3Client>();
   return {
     /** IAM is one global service, which AWS runs in us-east-1. */
     iam: new IAMClient({ ...options, region: 'us-east-1' }),
-    s3(region: string): S3Client {
-      let client = s3.get(region);
-      if (!client) {
-        client = new S3Client({ ...options, region, forcePathStyle: true });
-        s3.set(region, client);
-      }
-      return client;
-    },
+    s3: perRegion((region) => new S3Client({ ...options, region, forcePathStyle: true })),
+    ec2: perRegion((region) => new EC2Client({ ...options, region })),
+  };
+}
+
+/** Creates a client the first time a region needs it, then keeps it. */
+function perRegion<Client>(create: (region: string) => Client) {
+  const clients = new Map<string, Client>();
+  return (region: string): Client => {
+    const client = clients.get(region) ?? create(region);
+    clients.set(region, client);
+    return client;
   };
 }

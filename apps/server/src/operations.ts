@@ -1,11 +1,12 @@
 import type { OperationCapability } from '@awsome/shared';
 import type { Operation } from './operation.ts';
+import { ec2Operations } from './services/ec2/operations.ts';
 import { iamOperations } from './services/iam/operations.ts';
 import { s3Operations } from './services/s3/operations.ts';
 
 /** Every AWS call the browser can trigger. Register a new service here. */
 const services = new Map(
-  Object.entries({ s3: s3Operations, iam: iamOperations }).map(
+  Object.entries({ s3: s3Operations, iam: iamOperations, ec2: ec2Operations }).map(
     ([service, operations]) => [service, new Map(Object.entries(operations))] as const,
   ),
 );
