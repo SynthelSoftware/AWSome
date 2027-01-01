@@ -1,40 +1,5 @@
-import { randomUUID } from 'node:crypto';
-import { AxeBuilder } from '@axe-core/playwright';
-import { DeleteObjectCommand, PutObjectCommand, S3Client } from '@aws-sdk/client-s3';
-import { regionHeader } from '@awsome/shared';
-import { expect, test as base, type Page } from '@playwright/test';
-
-const api = 'http://localhost:3100';
-
-async function callS3(operation: string, Bucket: string, region: string) {
-  return fetch(`${api}/api/s3/${operation}`, {
-    method: 'POST',
-    headers: { origin: api, [regionHeader]: region },
-    body: JSON.stringify({ Bucket }),
-  });
-}
-
-/** `bucketName` is unique for each test, and its bucket is removed even when the test fails. */
-const test = base.extend<{ bucketName: string }>({
-  // eslint-disable-next-line no-empty-pattern
-  bucketName: async ({}, use) => {
-    const name = `awsome-e2e-${randomUUID()}`;
-    await use(name);
-    for (const region of ['us-east-1', 'eu-west-1']) await callS3('DeleteBucket', name, region);
-  },
-});
-
-async function expectAccessible(page: Page) {
-  const { violations } = await new AxeBuilder({ page })
-    .withTags(['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'])
-    .analyze();
-  const problems = violations.flatMap(({ id, nodes }) =>
-    nodes.map(({ target, failureSummary }) => `${id}: ${String(target)} ${failureSummary}`),
-  );
-  expect(problems).toEqual([]);
-}
-
-const row = (page: Page, name: string) => page.getByRole('row', { name: new RegExp(name) });
+import { expect, type Page } from '@playwright/test';
+import { callS3, expectAccessible, putFile, row, test } from './fixtures.ts';
 
 async function findBucket(page: Page, name: string) {
   await page.getByPlaceholder('Find buckets by name').fill(name);
@@ -71,9 +36,8 @@ test('creates, finds and deletes a bucket', async ({ page, bucketName }) => {
   await expect(page.getByText('No matches')).toBeVisible();
 });
 
-test('refuses bad and already owned names', async ({ page, bucketName }) => {
-  await callS3('CreateBucket', bucketName, 'us-east-1');
-  await page.goto('/s3/buckets/create');
+test('refuses bad and already owned names', async ({ page, bucket }) => {
+  await page.goto('/s3/create-bucket');
   const name = page.getByLabel('Bucket name');
   const submit = page.getByRole('button', { name: 'Create bucket' });
 
@@ -84,31 +48,53 @@ test('refuses bad and already owned names', async ({ page, bucketName }) => {
   await expect(page.getByText('can contain only lowercase')).toBeVisible();
   await expectAccessible(page);
 
-  await name.fill(bucketName);
+  await name.fill(bucket);
   await submit.click();
   await expect(page.getByText('You already own a bucket with this name.')).toBeVisible();
 });
 
-test('explains why a bucket with objects cannot be deleted', async ({ page, bucketName }) => {
-  await callS3('CreateBucket', bucketName, 'us-east-1');
-  const s3 = new S3Client({
-    region: 'us-east-1',
-    endpoint: 'http://localhost:4566',
-    forcePathStyle: true,
-    credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+test('empties a bucket with old versions, then deletes it', async ({ page, bucket }) => {
+  await callS3('PutBucketVersioning', {
+    Bucket: bucket,
+    VersioningConfiguration: { Status: 'Enabled' },
   });
-  const object = { Bucket: bucketName, Key: 'file.txt' };
-  await s3.send(new PutObjectCommand({ ...object, Body: 'x' }));
-  try {
-    await page.goto(`/s3/buckets/${bucketName}/delete`);
-    await page.getByLabel(/To confirm deletion/).fill(bucketName);
-    await page.getByRole('button', { name: 'Delete bucket' }).click();
-    await expect(page.getByText('BucketNotEmpty')).toBeVisible();
-    await expect(page.getByText(/Request ID: \w+/)).toBeVisible();
-    await expectAccessible(page);
-  } finally {
-    await s3.send(new DeleteObjectCommand(object));
-  }
+  for (const text of ['one', 'two']) await putFile(bucket, 'file.txt', text);
+
+  await page.goto(`/s3/buckets/${bucket}/delete`);
+  await page.getByLabel(/To confirm deletion/).fill(bucket);
+  await page.getByRole('button', { name: 'Delete bucket' }).click();
+  await expect(page.getByText('BucketNotEmpty')).toBeVisible();
+  await expect(page.getByText(/Request ID: \w+/)).toBeVisible();
+  await expectAccessible(page);
+
+  await page.getByRole('button', { name: 'Empty bucket' }).click();
+  await expect(page.getByRole('button', { name: 'Empty', exact: true })).toBeDisabled();
+  await page.getByLabel(/To confirm deletion/).fill('permanently delete');
+  await page.getByRole('button', { name: 'Empty', exact: true }).click();
+  await expect(page.getByText(`Successfully emptied bucket "${bucket}".`)).toBeVisible();
+
+  await page.goto(`/s3/buckets/${bucket}/delete`);
+  await page.getByLabel(/To confirm deletion/).fill(bucket);
+  await page.getByRole('button', { name: 'Delete bucket' }).click();
+  await expect(page.getByText(`Successfully deleted bucket "${bucket}".`)).toBeVisible();
+});
+
+test('creates a bucket with versioning and tags', async ({ page, bucketName }) => {
+  await page.goto('/s3/create-bucket');
+  await page.getByLabel('Bucket name').fill(bucketName);
+  await page.getByRole('radio', { name: 'Enable' }).click();
+  await page.getByRole('button', { name: 'Add tag' }).click();
+  await page.getByLabel('Key of tag 1').fill('team');
+  await page.getByLabel('Value of tag 1').fill('web');
+  await page.getByRole('button', { name: 'View CLI command' }).click();
+  await expect(page.getByText(/aws s3api create-bucket/)).toContainText(`--bucket ${bucketName}`);
+  await expectAccessible(page);
+  await page.getByRole('button', { name: 'Create bucket' }).click();
+  await expect(page.getByText(`Successfully created bucket "${bucketName}".`)).toBeVisible();
+  expect((await callS3('GetBucketVersioning', { Bucket: bucketName })).Status).toBe('Enabled');
+  expect((await callS3('GetBucketTagging', { Bucket: bucketName })).TagSet).toEqual([
+    { Key: 'team', Value: 'web' },
+  ]);
 });
 
 test('remembers favorites, recent services and table preferences', async ({ page }) => {
@@ -130,18 +116,32 @@ test('remembers favorites, recent services and table preferences', async ({ page
   );
 });
 
+const pagesToCheck = {
+  'general pages': ['/', '/settings', '/s3/buckets'],
+  'bucket tabs': ['', '?tab=properties', '?tab=permissions', '?tab=management'],
+  'object pages': [
+    '/object?key=file.txt',
+    '/object-tags?key=file.txt',
+    '/upload',
+    '/create-folder',
+  ],
+  'bucket settings': ['/versioning', '/tags', '/encryption', '/public-access'],
+  'JSON settings': ['/policy', '/cors', '/lifecycle', '/create-lifecycle-rule'],
+  'destructive pages': ['/delete', '/empty'],
+};
 for (const colorScheme of ['light', 'dark'] as const) {
-  test(`pages are accessible in ${colorScheme} mode`, async ({ page, bucketName }) => {
-    await callS3('CreateBucket', bucketName, 'us-east-1');
-    await page.emulateMedia({ colorScheme });
-    const paths = ['/', '/settings', '/s3/buckets', `/s3/buckets/${bucketName}/delete`];
-    for (const path of paths) {
-      await page.goto(path);
-      await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
-      await page.waitForLoadState('networkidle');
-      await expectAccessible(page);
-    }
-  });
+  for (const [group, paths] of Object.entries(pagesToCheck)) {
+    test(`${group} are accessible in ${colorScheme} mode`, async ({ page, bucket }) => {
+      await putFile(bucket, 'file.txt');
+      await page.emulateMedia({ colorScheme });
+      for (const path of paths) {
+        await page.goto(group === 'general pages' ? path : `/s3/buckets/${bucket}${path}`);
+        await expect(page.getByRole('heading', { level: 1 })).toBeVisible();
+        await page.waitForLoadState('networkidle');
+        await expectAccessible(page);
+      }
+    });
+  }
 }
 
 test('shows what is wrong when the emulator is offline', async ({ page }) => {
