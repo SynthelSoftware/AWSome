@@ -9,20 +9,23 @@ import { usePreference } from './preferences.ts';
 
 interface Props {
   service: string;
-  operation: string;
   region: string;
-  input: object;
+  /** In the order they run. */
+  commands: { operation: string; input: object }[];
 }
 
-export function CliCommand(call: Props) {
+export function CliCommand({ service, region, commands }: Props) {
   const config = useSystemConfig();
   const [stored, setShell] = usePreference('shell');
   const shell: Shell = stored === 'powershell' ? 'powershell' : 'bash';
   if (!config.data) return null;
-  const command = cliCommand({ ...call, endpoint: config.data.endpoint }, shell);
+  const { endpoint } = config.data;
+  const command = commands
+    .map((call) => cliCommand({ ...call, service, region, endpoint }, shell))
+    .join('\n\n');
 
   return (
-    <ExpandableSection headerText="View CLI command">
+    <ExpandableSection headerText={commands.length > 1 ? 'View CLI commands' : 'View CLI command'}>
       <SpaceBetween size="xs">
         <SpaceBetween direction="horizontal" size="xs">
           <SegmentedControl

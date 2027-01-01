@@ -1,7 +1,7 @@
 import HelpPanel from '@cloudscape-design/components/help-panel';
-import type { ComponentType, ReactNode } from 'react';
-import { redirect, type RouteObject } from 'react-router';
+import { redirect } from 'react-router';
 import type { PageHandle, ServiceDefinition } from '../index.ts';
+import { page } from '../page.ts';
 
 const bucketsHelp = (
   <HelpPanel header={<h2>Buckets</h2>}>
@@ -41,17 +41,6 @@ const bucketHelp = (
     </p>
   </HelpPanel>
 );
-
-/** One page below a bucket. */
-function page(
-  path: string,
-  title: string,
-  load: () => Promise<ComponentType>,
-  help?: ReactNode,
-): RouteObject {
-  const handle: PageHandle = { title, ...(help && { help }) };
-  return { path, handle, lazy: async () => ({ Component: await load() }) };
-}
 
 export const s3: ServiceDefinition = {
   id: 's3',

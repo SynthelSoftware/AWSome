@@ -6,6 +6,14 @@ import { basicSetup, EditorView } from 'codemirror';
 import { useEffect, useEffectEvent, useRef } from 'react';
 import { useTheme } from './preferences.ts';
 
+const darkBackground = EditorView.theme(
+  {
+    '&, .cm-gutters': { backgroundColor: '#161d26' },
+    '.cm-activeLine, .cm-activeLineGutter': { backgroundColor: '#1b232d' },
+  },
+  { dark: true },
+);
+
 interface Props {
   /** Starting text. Later changes come from the user through `onChange`. */
   initialValue: string;
@@ -40,7 +48,8 @@ export function JsonEditor({ initialValue, onChange, ariaLabel }: Props) {
             '.cm-content': { minHeight: '240px' },
             '.cm-scroller': { maxHeight: '480px', overflow: 'auto', borderRadius: '8px' },
           }),
-          isDark ? oneDark : [],
+          // The theme's own background is too light for its text to be readable enough.
+          isDark ? [darkBackground, oneDark] : [],
           EditorView.updateListener.of((update) => {
             if (update.docChanged) changed(update.state.doc.toString());
           }),

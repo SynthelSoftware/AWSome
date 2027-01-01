@@ -164,17 +164,21 @@ export function CreateBucket() {
             {region && !invalid && !tagError && (
               <CliCommand
                 service="s3api"
-                operation="CreateBucket"
                 region={region}
-                input={{
-                  Bucket: name,
-                  ...((tags.length > 0 || region !== 'us-east-1') && {
-                    CreateBucketConfiguration: {
-                      ...(region !== 'us-east-1' && { LocationConstraint: region }),
-                      ...(tags.length > 0 && { Tags: tags }),
+                commands={[
+                  {
+                    operation: 'CreateBucket',
+                    input: {
+                      Bucket: name,
+                      ...((tags.length > 0 || region !== 'us-east-1') && {
+                        CreateBucketConfiguration: {
+                          ...(region !== 'us-east-1' && { LocationConstraint: region }),
+                          ...(tags.length > 0 && { Tags: tags }),
+                        },
+                      }),
                     },
-                  }),
-                }}
+                  },
+                ]}
               />
             )}
           </SpaceBetween>

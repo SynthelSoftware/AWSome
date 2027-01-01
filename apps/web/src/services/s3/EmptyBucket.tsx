@@ -11,7 +11,7 @@ import { useNavigate } from 'react-router';
 import { ErrorAlert } from '../../ErrorAlert.tsx';
 import { flashSuccess } from '../../flash.tsx';
 import { bucketPath, useBucket } from './buckets.ts';
-import { ConfirmText } from './ConfirmText.tsx';
+import { ConfirmText } from '../../ConfirmText.tsx';
 import { deleteUnder } from './objects.ts';
 import { useDeletion } from './useDeletion.ts';
 

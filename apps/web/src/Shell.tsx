@@ -82,8 +82,12 @@ export function Shell() {
             },
             {
               type: 'menu-dropdown',
-              text: region ?? 'Region',
-              ariaLabel: `Region: ${region ?? 'loading'}`,
+              text: service?.global ? 'Global' : (region ?? 'Region'),
+              ariaLabel: `Region: ${service?.global ? 'Global' : (region ?? 'loading')}`,
+              ...(service?.global && {
+                title: `${service.name} is global`,
+                description: 'Your choice here applies to the other services.',
+              }),
               items: regions.map(({ id, name }) => ({
                 itemType: 'checkbox' as const,
                 id,

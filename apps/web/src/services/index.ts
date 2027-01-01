@@ -1,5 +1,6 @@
 import type { ReactNode } from 'react';
 import type { Params, RouteObject } from 'react-router';
+import { iam } from './iam/index.tsx';
 import { s3 } from './s3/index.tsx';
 
 export interface ServiceDefinition {
@@ -9,6 +10,8 @@ export interface ServiceDefinition {
   description: string;
   /** Side navigation. The first entry is the service's start page. */
   navigation: [{ text: string; href: string }, ...{ text: string; href: string }[]];
+  /** The service is the same in every Region, so the Region selector does not apply. */
+  global?: boolean;
   routes: RouteObject[];
 }
 
@@ -19,4 +22,4 @@ export interface PageHandle {
 }
 
 /** Register a new service here. Keep its pages lazy. */
-export const services: ServiceDefinition[] = [s3];
+export const services: ServiceDefinition[] = [s3, iam];

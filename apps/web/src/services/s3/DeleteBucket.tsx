@@ -13,7 +13,7 @@ import { CliCommand } from '../../CliCommand.tsx';
 import { ErrorAlert } from '../../ErrorAlert.tsx';
 import { flashSuccess } from '../../flash.tsx';
 import { bucketPath, bucketsKey, callS3, useBucket } from './buckets.ts';
-import { ConfirmText } from './ConfirmText.tsx';
+import { ConfirmText } from '../../ConfirmText.tsx';
 
 export function DeleteBucket() {
   const { name, region } = useBucket();
@@ -89,9 +89,8 @@ export function DeleteBucket() {
             </Container>
             <CliCommand
               service="s3api"
-              operation="DeleteBucket"
               region={region}
-              input={{ Bucket: name }}
+              commands={[{ operation: 'DeleteBucket', input: { Bucket: name } }]}
             />
           </SpaceBetween>
         </Form>

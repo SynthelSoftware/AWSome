@@ -8,7 +8,7 @@ import { CliCommand } from '../../CliCommand.tsx';
 import { ErrorAlert } from '../../ErrorAlert.tsx';
 import { flashSuccess } from '../../flash.tsx';
 import { useBucket, useSetting } from './buckets.ts';
-import { ConfirmText } from './ConfirmText.tsx';
+import { ConfirmText } from '../../ConfirmText.tsx';
 import { deleteObjects, deleteUnder } from './objects.ts';
 import type { Row } from './ObjectsTab.tsx';
 import { useDeletion } from './useDeletion.ts';
@@ -108,9 +108,13 @@ export function DeleteObjectsModal({ rows, onClose }: Props) {
           {!folders.length && objects.length <= 1000 && (
             <CliCommand
               service="s3api"
-              operation="DeleteObjects"
               region={bucket.region}
-              input={{ Bucket: bucket.name, Delete: { Objects: objects } }}
+              commands={[
+                {
+                  operation: 'DeleteObjects',
+                  input: { Bucket: bucket.name, Delete: { Objects: objects } },
+                },
+              ]}
             />
           )}
         </SpaceBetween>

@@ -68,12 +68,16 @@ export function useConnectionStatus() {
 }
 
 /** Why the emulator cannot run an operation, or undefined when it can. */
-export function useUnsupportedReason(service: string, operation: string): string | undefined {
+export function useUnsupportedReason(
+  service: string,
+  operation: string | undefined,
+): string | undefined {
   const { data } = useQuery({
     queryKey: ['system', 'capabilities'],
     queryFn: ({ signal }) => getJson<Capabilities>('/api/system/capabilities', signal),
     staleTime: Infinity,
   });
+  if (operation === undefined) return undefined;
   const capability = data?.services[service]?.[operation];
   if (!data || (capability && capability.status !== 'unsupported')) return undefined;
   return capability?.note ?? 'The emulator does not support this operation.';
