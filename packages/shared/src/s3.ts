@@ -23,7 +23,7 @@ export const bucketName = z
     'Bucket name must not start with a reserved prefix.',
   )
   .refine(
-    (name) => !/(-s3alias|--ols-s3|\.mrap|--x-s3|--table-s3)$/.test(name),
+    (name) => !/(-s3alias|--ol-s3|\.mrap|--x-s3|--table-s3|-an)$/.test(name),
     'Bucket name must not end with a reserved suffix.',
   );
 

@@ -15,6 +15,8 @@ test.each([
   ['192.168.5.4', 'IP address'],
   ['xn--abc', 'reserved prefix'],
   ['abc-s3alias', 'reserved suffix'],
+  ['abc--ol-s3', 'reserved suffix'],
+  ['abc-an', 'reserved suffix'],
 ])('rejects bucket name %s', (name, reason) => {
   expect(bucketName.safeParse(name).error?.issues[0]?.message).toContain(reason);
 });
