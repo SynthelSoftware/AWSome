@@ -15,6 +15,7 @@ export interface ApiErrorBody {
 export interface SystemConfig {
   endpoint: string;
   defaultRegion: string;
+  maxUploadBytes: number;
 }
 
 export type ConnectionStatus =

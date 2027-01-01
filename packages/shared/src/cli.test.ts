@@ -1,0 +1,42 @@
+import { spawnSync } from 'node:child_process';
+import { expect, test } from 'vitest';
+import { cliCommand, type Shell } from './cli.ts';
+
+const command = (operation: string, input: object, shell: Shell = 'bash') =>
+  cliCommand(
+    { service: 's3api', operation, input, region: 'eu-west-1', endpoint: 'http://localhost:4566' },
+    shell,
+  );
+
+test('uses AWS CLI names', () => {
+  expect(command('PutBucketCors', { Bucket: 'b', CORSConfiguration: { CORSRules: [] } })).toBe(
+    `aws s3api put-bucket-cors \\
+  --bucket b \\
+  --cors-configuration '{"CORSRules":[]}' \\
+  --region eu-west-1 \\
+  --endpoint-url http://localhost:4566`,
+  );
+  expect(command('ListObjectsV2', {})).toContain('s3api list-objects-v2 ');
+});
+
+const awkward = [
+  `it's "quoted" $HOME \`date\` $(id) \\ ; & | %PATH%`,
+  'line one\nline two',
+  '\u2019; Write-Output hacked #',
+  '@splat',
+  '',
+];
+
+// Runs the quoted text through the real shell with a stand-in for the AWS CLI.
+const hasBash = process.platform !== 'win32' && spawnSync('bash', ['--version']).status === 0;
+test.runIf(hasBash).each(awkward)('bash passes %j through unchanged', (text) => {
+  const script = `aws() { printf %s "$4"; }\n${command('PutObject', { Key: text })}`;
+  expect(spawnSync('bash', ['-c', script], { encoding: 'utf8' }).stdout).toBe(text);
+});
+
+const hasPwsh = spawnSync('pwsh', ['-NoProfile', '-Command', '1']).status === 0;
+test.runIf(hasPwsh).each(awkward)('PowerShell passes %j through unchanged', (text) => {
+  const script = `function aws { [Console]::Out.Write($args[3]) }\n${command('PutObject', { Key: text }, 'powershell')}`;
+  const { stdout } = spawnSync('pwsh', ['-NoProfile', '-Command', script], { encoding: 'utf8' });
+  expect(stdout).toBe(text);
+});

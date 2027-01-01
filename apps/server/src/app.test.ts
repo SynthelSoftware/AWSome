@@ -13,11 +13,17 @@ afterEach(() => {
   }
 });
 
+const maxUploadBytes = 10;
 const credentials = { accessKeyId: 'test', secretAccessKey: 'test' };
 const app = appFor('http://localhost:4566');
 
 function appFor(endpoint: string) {
-  return createApp({ endpoint: trustEndpoint(endpoint), region: 'eu-west-1', credentials });
+  return createApp({
+    endpoint: trustEndpoint(endpoint),
+    region: 'eu-west-1',
+    credentials,
+    maxUploadBytes,
+  });
 }
 
 function request(path: string, init: RequestInit & { headers?: Record<string, string> } = {}) {
@@ -44,6 +50,7 @@ test('config exposes the endpoint and region but no credentials', async () => {
   expect(await response.json()).toEqual({
     endpoint: 'http://localhost:4566',
     defaultRegion: 'eu-west-1',
+    maxUploadBytes,
   });
 });
 
@@ -124,7 +131,7 @@ function callOperation(path: string, body: string, region = 'us-east-1', on = ap
 }
 
 test.each([
-  ['s3/DeleteObject', '{}', 'us-east-1', 404, 'UnknownOperation'],
+  ['s3/GetObject', '{}', 'us-east-1', 404, 'UnknownOperation'],
   ['s3/constructor', '{}', 'us-east-1', 404, 'UnknownOperation'],
   ['__proto__/toString', '{}', 'us-east-1', 404, 'UnknownOperation'],
   ['s3/ListBuckets', '{}', 'moon-1', 400, 'InvalidRegion'],
@@ -179,4 +186,23 @@ test('capabilities work offline and leave out the running version', async () => 
     status: 'supported',
     paginated: false,
   });
+});
+
+test.each([
+  ['', 'x', 400, 'ValidationError'],
+  ['?region=us-east-1&bucket=../x&key=k', 'x', 400, 'ValidationError'],
+  ['?region=us-east-1&bucket=abc', 'x', 400, 'ValidationError'],
+  ['?region=us-east-1&bucket=abc&key=k', 'x'.repeat(11), 413, 'EntityTooLarge'],
+])('refuses upload %j', async (query, body, status, code) => {
+  const response = await app.request(`/api/s3/objects/upload${query}`, {
+    method: 'POST',
+    body,
+    headers: {
+      host: 'localhost:3000',
+      origin: 'http://localhost:3000',
+      'content-length': String(body.length),
+    },
+  });
+  expect(response.status).toBe(status);
+  expect(await response.json()).toMatchObject({ error: { code } });
 });

@@ -60,7 +60,11 @@ export function normalizeAwsError(
         : 502,
     error: {
       code: error.name,
-      message: redact(error.message, secrets),
+      // HEAD answers have no body, so the SDK has no message to give.
+      message:
+        error.message === 'UnknownError'
+          ? `The emulator answered HTTP ${httpStatusCode} without an explanation.`
+          : redact(error.message, secrets),
       retryable: kind === 'read' && (httpStatusCode >= 500 || httpStatusCode === 429),
       ...(requestId && { requestId }),
     },

@@ -6,6 +6,7 @@
   "license": "Apache-2.0",
   "dependencies": {
     "@aws-sdk/client-s3": "^3.1200.0",
+    "@aws-sdk/lib-storage": "^3.1200.0",
     "@awsome/shared": "0.0.0",
     "@hono/node-server": "^2.2.0",
     "hono": "^5.0.7",

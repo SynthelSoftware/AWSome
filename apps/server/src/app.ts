@@ -1,30 +1,22 @@
-import { randomUUID } from 'node:crypto';
 import path from 'node:path';
 import { serveStatic } from '@hono/node-server/serve-static';
-import {
-  isRegion,
-  regionHeader,
-  type ApiError,
-  type ApiErrorBody,
-  type Capabilities,
-  type SystemConfig,
-} from '@awsome/shared';
-import { Hono, type Context } from 'hono';
+import { isRegion, regionHeader, type Capabilities, type SystemConfig } from '@awsome/shared';
+import { Hono } from 'hono';
 import { createClients } from './aws.ts';
 import { bodyLimit } from 'hono/body-limit';
 import { secureHeaders } from 'hono/secure-headers';
-import type { ContentfulStatusCode } from 'hono/utils/http-status';
 import type { Config } from './config.ts';
-import { normalizeAwsError } from './errors.ts';
 import { getConnectionStatus, verifiedVersion } from './floci.ts';
 import { describeOperations, findOperation } from './operations.ts';
+import { fail, failFromAws } from './responses.ts';
+import { s3StreamingRoutes, uploadPath } from './services/s3/streaming.ts';
 
 const maxJsonBytes = 1024 * 1024;
 const loopbackHosts = new Set(['localhost', '127.0.0.1', '[::1]']);
 
 /** `webRoot` is the built web app. Without it only the API is served. */
 export function createApp(
-  config: Pick<Config, 'endpoint' | 'region' | 'credentials'>,
+  config: Pick<Config, 'endpoint' | 'region' | 'credentials' | 'maxUploadBytes'>,
   webRoot?: string,
 ) {
   const app = new Hono();
@@ -62,17 +54,18 @@ export function createApp(
     }
     await next();
   });
-  app.use(
-    bodyLimit({
-      maxSize: maxJsonBytes,
-      onError: (c) => fail(c, 413, 'RequestTooLarge', 'The request body is larger than 1 MiB.'),
-    }),
-  );
+  const limitBody = bodyLimit({
+    maxSize: maxJsonBytes,
+    onError: (c) => fail(c, 413, 'RequestTooLarge', 'The request body is larger than 1 MiB.'),
+  });
+  // Uploads have their own, larger limit.
+  app.use((c, next) => (c.req.path === uploadPath ? next() : limitBody(c, next)));
 
   app.get('/api/system/config', (c) =>
     c.json<SystemConfig>({
       endpoint: config.endpoint.url.origin,
       defaultRegion: config.region,
+      maxUploadBytes: config.maxUploadBytes,
     }),
   );
   app.get('/api/system/status', async (c) => {
@@ -91,6 +84,8 @@ export function createApp(
       services: describeOperations(),
     });
   });
+
+  app.route('/', s3StreamingRoutes(clients, config));
 
   app.post('/api/:service/:operation', async (c) => {
     const { service, operation: name } = c.req.param();
@@ -119,9 +114,7 @@ export function createApp(
       const output = await operation.run(input.data, { clients, region, signal });
       return c.json({ ...output, $metadata: undefined });
     } catch (error) {
-      const failure = normalizeAwsError(error, operation.kind, Object.values(config.credentials));
-      const { code, message, ...details } = failure.error;
-      return fail(c, failure.status, code, message, { ...where, ...details });
+      return failFromAws(c, error, operation.kind, config.credentials, where);
     }
   });
 
@@ -142,17 +135,4 @@ export function createApp(
   });
 
   return app;
-}
-
-function fail(
-  c: Context,
-  status: ContentfulStatusCode,
-  code: string,
-  message: string,
-  details: Partial<ApiError> = {},
-) {
-  return c.json<ApiErrorBody>(
-    { error: { code, message, requestId: randomUUID(), retryable: false, ...details } },
-    status,
-  );
 }

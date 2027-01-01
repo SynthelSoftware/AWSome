@@ -37,6 +37,8 @@ function start(config: Config) {
     if (!hasWeb) console.log('Serving only the API. To add the web app, run: npm run build');
     console.log(`Emulator endpoint: ${config.endpoint.url.origin}`);
   });
+  // Node ends requests after 5 minutes by default, which would cut off large uploads.
+  if ('requestTimeout' in server) server.requestTimeout = 0;
   server.on('error', (error: NodeJS.ErrnoException) => {
     console.error(describeListenError(error, config.port));
     process.exit(1);
