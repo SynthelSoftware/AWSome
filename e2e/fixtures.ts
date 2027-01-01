@@ -1,6 +1,14 @@
 import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
-import { regionHeader, type S3Input, type S3Operation, type S3Outputs } from '@awsome/shared';
+import {
+  regionHeader,
+  type IamInput,
+  type IamOperation,
+  type IamOutputs,
+  type S3Input,
+  type S3Operation,
+  type S3Outputs,
+} from '@awsome/shared';
 import { expect, test as base, type Page } from '@playwright/test';
 
 const api = 'http://localhost:3100';
@@ -18,6 +26,62 @@ export async function callS3<Name extends S3Operation>(
     body: JSON.stringify(input),
   });
   return (await response.json()) as Output<Name>;
+}
+
+export async function callIam<Name extends IamOperation>(operation: Name, input: IamInput<Name>) {
+  const response = await fetch(`${api}/api/iam/${operation}`, {
+    method: 'POST',
+    headers: { origin: api, [regionHeader]: 'us-east-1' },
+    body: JSON.stringify(input),
+  });
+  return (await response.json()) as Name extends keyof IamOutputs ? IamOutputs[Name] : object;
+}
+
+/** Deletes every user, group, role and policy whose name begins with the test's own name. */
+async function removeIam(prefix: string) {
+  const mine = (name: string) => name.startsWith(prefix);
+  const { Users = [] } = await callIam('ListUsers', {});
+  for (const { UserName } of Users.filter((user) => mine(user.UserName))) {
+    const keys = await callIam('ListAccessKeys', { UserName });
+    for (const { AccessKeyId } of keys.AccessKeyMetadata ?? []) {
+      await callIam('DeleteAccessKey', { UserName, AccessKeyId });
+    }
+    const groups = await callIam('ListGroupsForUser', { UserName });
+    for (const { GroupName } of groups.Groups ?? []) {
+      await callIam('RemoveUserFromGroup', { GroupName, UserName });
+    }
+    await removePolicies('User', { UserName });
+    await callIam('DeleteUser', { UserName });
+  }
+  const { Groups = [] } = await callIam('ListGroups', {});
+  for (const { GroupName } of Groups.filter((group) => mine(group.GroupName))) {
+    await removePolicies('Group', { GroupName });
+    await callIam('DeleteGroup', { GroupName });
+  }
+  const { Roles = [] } = await callIam('ListRoles', {});
+  for (const { RoleName } of Roles.filter((role) => mine(role.RoleName))) {
+    await removePolicies('Role', { RoleName });
+    await callIam('DeleteRole', { RoleName });
+  }
+  const { Policies = [] } = await callIam('ListPolicies', { Scope: 'Local' });
+  for (const { Arn: PolicyArn } of Policies.filter((policy) => mine(policy.PolicyName))) {
+    const { Versions = [] } = await callIam('ListPolicyVersions', { PolicyArn });
+    for (const { VersionId, IsDefaultVersion } of Versions) {
+      if (!IsDefaultVersion) await callIam('DeletePolicyVersion', { PolicyArn, VersionId });
+    }
+    await callIam('DeletePolicy', { PolicyArn });
+  }
+}
+
+async function removePolicies(kind: 'User' | 'Group' | 'Role', who: object) {
+  const attached = await callIam(`ListAttached${kind}Policies`, who as never);
+  for (const { PolicyArn } of attached.AttachedPolicies ?? []) {
+    await callIam(`Detach${kind}Policy`, { ...who, PolicyArn } as never);
+  }
+  const inline = await callIam(`List${kind}Policies`, who as never);
+  for (const PolicyName of inline.PolicyNames ?? []) {
+    await callIam(`Delete${kind}Policy`, { ...who, PolicyName } as never);
+  }
 }
 
 export async function putFile(bucket: string, key: string, text = 'x') {
@@ -47,8 +111,14 @@ async function removeBucket(Bucket: string, region: string) {
   await callS3('DeleteBucket', { Bucket }, region);
 }
 
-/** `bucketName` is unique for each test, and its bucket is removed even when the test fails. */
-export const test = base.extend<{ bucketName: string; bucket: string }>({
+/** Names are unique for each test. What was made under them is removed even when the test fails. */
+export const test = base.extend<{ bucketName: string; bucket: string; iamName: string }>({
+  // eslint-disable-next-line no-empty-pattern
+  iamName: async ({}, use) => {
+    const name = `awsome-e2e-${randomUUID().slice(0, 8)}`;
+    await use(name);
+    await removeIam(name);
+  },
   // eslint-disable-next-line no-empty-pattern
   bucketName: async ({}, use) => {
     const name = `awsome-e2e-${randomUUID()}`;
@@ -74,3 +144,17 @@ export async function expectAccessible(page: Page) {
 }
 
 export const row = (page: Page, name: string) => page.getByRole('row', { name: new RegExp(name) });
+
+/** Replaces the text of a JSON editor. */
+export async function writeJson(page: Page, label: string, text: string) {
+  const editor = page.getByLabel(label);
+  await editor.click();
+  await page.keyboard.press('ControlOrMeta+A');
+  await page.keyboard.press('Delete');
+  // Pasting avoids the editor adding closing brackets while it is typed.
+  await editor.evaluate((element, value) => {
+    const clipboardData = new DataTransfer();
+    clipboardData.setData('text/plain', value);
+    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
+  }, text);
+}

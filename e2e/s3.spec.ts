@@ -2,7 +2,7 @@ import { expect, type Page } from '@playwright/test';
 import { callS3, expectAccessible, putFile, row, test } from './fixtures.ts';
 
 async function findBucket(page: Page, name: string) {
-  await page.getByPlaceholder('Find buckets by name').fill(name);
+  await page.getByLabel('Find buckets by name').fill(name);
 }
 
 test('creates, finds and deletes a bucket', async ({ page, bucketName }) => {
@@ -133,6 +133,10 @@ for (const colorScheme of ['light', 'dark'] as const) {
   for (const [group, paths] of Object.entries(pagesToCheck)) {
     test(`${group} are accessible in ${colorScheme} mode`, async ({ page, bucket }) => {
       await putFile(bucket, 'file.txt');
+      await callS3('PutBucketCors', {
+        Bucket: bucket,
+        CORSConfiguration: { CORSRules: [{ AllowedMethods: ['GET'], AllowedOrigins: ['*'] }] },
+      });
       await page.emulateMedia({ colorScheme });
       for (const path of paths) {
         await page.goto(group === 'general pages' ? path : `/s3/buckets/${bucket}${path}`);

@@ -1,20 +1,7 @@
 import { expect, type Page } from '@playwright/test';
-import { callS3, expectAccessible, row, test } from './fixtures.ts';
+import { callS3, expectAccessible, row, test, writeJson } from './fixtures.ts';
 
 const save = (page: Page) => page.getByRole('button', { name: 'Save changes' }).click();
-
-async function writeJson(page: Page, label: string, text: string) {
-  const editor = page.getByLabel(label);
-  await editor.click();
-  await page.keyboard.press('ControlOrMeta+A');
-  await page.keyboard.press('Delete');
-  // Pasting avoids the editor adding closing brackets while it is typed.
-  await editor.evaluate((element, value) => {
-    const clipboardData = new DataTransfer();
-    clipboardData.setData('text/plain', value);
-    element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
-  }, text);
-}
 
 test('edits versioning, tags and encryption', async ({ page, bucket }) => {
   await page.goto(`/s3/buckets/${bucket}?tab=properties`);
