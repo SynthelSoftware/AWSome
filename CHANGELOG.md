@@ -6,6 +6,11 @@ All notable changes are listed here. The format is based on
 
 ## [Unreleased]
 
+### Changed
+
+- AWSome asks before it shares anonymous usage data, and shares nothing unless you agree. Users of 0.2.0 are
+  asked as well, and nothing more is sent until they answer.
+
 ## [0.2.0] - 2027-01-02
 
 ### Added

@@ -139,8 +139,8 @@ The [development guide](docs/DEVELOPMENT.md) describes the folders, rules, comma
 
 ## Privacy
 
-AWSome shares anonymous usage data with Synthel to help improve it. You can turn this off at the first start, or
-with `DO_NOT_TRACK=1`. See [usage data](docs/TELEMETRY.md).
+AWSome asks at the first start whether you want to share anonymous usage data with Synthel to help improve
+it. Nothing is sent unless you agree. See [usage data](docs/TELEMETRY.md).
 
 ## Known issues and support
 

@@ -1,6 +1,6 @@
 import { execFile } from 'node:child_process';
 import { randomUUID } from 'node:crypto';
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs';
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
 import { identity, type ConnectionStatus, type TelemetryStatus } from '@awsome/shared';
@@ -91,14 +91,17 @@ const waitingEvent = z.object({
   timestamp: z.string(),
   properties: z.record(z.string(), z.unknown()),
 });
-/** A file that says otherwise, or that is damaged, means that nothing is collected. */
+/** Anything else in the file means that nothing is collected. */
 const stored = z.object({
   enabled: z.literal(true),
+  // Version 0.2.0 collected without asking. Its files lack this, so these users are asked too.
+  agreed: z.literal(true),
   installationId: z.uuidv4(),
   version: z.string(),
   counts,
   waiting: z.array(waitingEvent),
 });
+const refused = z.object({ enabled: z.literal(false) });
 
 interface Options {
   env: NodeJS.ProcessEnv;
@@ -109,7 +112,7 @@ interface Options {
 }
 export type Telemetry = ReturnType<typeof createTelemetry>;
 
-/** Counts what is used and sends the numbers to PostHog, until the user turns it off. */
+/** Counts what is used and sends the numbers to PostHog, but only after the user agreed. */
 export function createTelemetry({
   env,
   installedWith,
@@ -119,15 +122,17 @@ export function createTelemetry({
 }: Options) {
   const file = path.join(folder, 'telemetry.json');
   const target = telemetryTarget(env);
-  const fresh = (sessions: number) => ({
+  const fresh = () => ({
     enabled: true as const,
+    agreed: true as const,
     installationId: randomUUID() as string,
     version: identity.version,
-    counts: { ...noCounts(), sessions },
+    counts: { ...noCounts(), sessions: 1 },
     waiting: [],
   });
-  const isFirst = !existsSync(file);
-  let state: z.infer<typeof stored> | undefined = target && (isFirst ? fresh(0) : load(file));
+  const content = read(file);
+  let state = target && stored.safeParse(content).data;
+  let decided = Boolean(state) || refused.safeParse(content).success;
   let lastUse = 0;
   let queue = Promise.resolve();
 
@@ -143,19 +148,6 @@ export function createTelemetry({
       write(state);
     } catch {
       // The counts of this run are lost.
-    }
-  };
-
-  /** Nobody is counted without having been told. A computer that cannot remember is not counted. */
-  const announce = () => {
-    if (!state || !isFirst || existsSync(file)) return;
-    try {
-      write(state);
-      console.log(
-        `${identity.displayName} shares anonymous usage data with Synthel. To turn this off, set DO_NOT_TRACK=1.`,
-      );
-    } catch {
-      state = undefined;
     }
   };
 
@@ -191,19 +183,20 @@ export function createTelemetry({
     status: (): TelemetryStatus => ({
       available: target !== undefined,
       enabled: state !== undefined,
+      decided,
       ...(state && { installationId: state.installationId }),
     }),
     setEnabled(enabled: boolean) {
-      if (!target || enabled === Boolean(state)) return;
+      if (!target || (decided && enabled === Boolean(state))) return;
       // Turning it off forgets the ID and everything that was not sent yet.
-      const next = enabled ? fresh(1) : undefined;
+      const next = enabled ? fresh() : undefined;
       write(next ?? { enabled: false });
       state = next;
+      decided = true;
       lastUse = Date.now();
       void flush();
     },
     started(ms: number) {
-      announce();
       if (state) {
         state.counts.starts.push(Math.round(ms));
         if (state.version !== identity.version) {
@@ -215,7 +208,6 @@ export function createTelemetry({
       setInterval(() => void flush(), sendEvery).unref();
     },
     failed(code: StartFailure) {
-      announce();
       state?.counts.failures.push(code);
       // The program ends now. The next start sends it.
       save();
@@ -250,9 +242,9 @@ export function telemetryTarget(env: NodeJS.ProcessEnv): { url: URL; key: string
   return key && url && isSafe ? { url, key } : undefined;
 }
 
-function load(file: string) {
+function read(file: string): unknown {
   try {
-    return stored.parse(JSON.parse(readFileSync(file, 'utf8')));
+    return JSON.parse(readFileSync(file, 'utf8'));
   } catch {
     return undefined;
   }

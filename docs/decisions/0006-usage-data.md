@@ -2,8 +2,8 @@
 
 ## Decision
 
-AWSome shares anonymous usage data with its maintainers. It is on by default, announced at the first start,
-and can be turned off there or with `DO_NOT_TRACK=1`.
+AWSome shares anonymous usage data with its maintainers, but only after the user agreed in the welcome window.
+The box there is not ticked beforehand. `DO_NOT_TRACK=1` turns everything off, including the question.
 
 - Only the local server sends it. The browser stays limited to the local server, and no analytics script
   is loaded.
@@ -12,5 +12,5 @@ and can be turned off there or with `DO_NOT_TRACK=1`.
 
 ## Consequences
 
-Some laws ask for consent before such data is collected. The maintainers have to check this for the
-countries in which they offer AWSome.
+The numbers cover only users who agreed, so they show trends and not the number of all users. Version 0.2.0
+collected by default and only told its users. Those are asked too.

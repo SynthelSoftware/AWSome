@@ -66,6 +66,8 @@ export interface TelemetryStatus {
   /** False when DO_NOT_TRACK is set. */
   available: boolean;
   enabled: boolean;
+  /** False until the user answered whether to share. Nothing is collected before that. */
+  decided: boolean;
   /** Random, and only there while enabled. */
   installationId?: string;
 }

@@ -60,33 +60,46 @@ const create = () =>
     }),
     readVersion: async (command) => (command === 'npm' ? '11.5.0\n' : '28.1.0-rd\n'),
   });
+/** One that has agreed, with nothing sent yet. */
+const agree = () => {
+  const telemetry = create();
+  telemetry.setEnabled(true);
+  return telemetry;
+};
 const sent = (name: string) =>
   batches.flatMap(({ batch }) => batch).filter(({ event }) => event === name);
 
-test('tells about it once, before anything is sent', async () => {
-  const log = vi.spyOn(console, 'log').mockImplementation(() => undefined);
-  const telemetry = create();
-  expect(telemetry.status().enabled).toBe(true);
-  expect(existsSync(file())).toBe(false);
-  telemetry.started(400);
-  expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('To turn this off'));
-  expect(batches).toEqual([]);
-  const next = create();
-  next.started(400);
-  expect(log).toHaveBeenCalledOnce();
-  expect(next.status().installationId).toBe(telemetry.status().installationId);
-});
-
-test('sends nothing after it was turned off', async () => {
-  create().setEnabled(false);
+test('collects, stores and sends nothing before an answer', async () => {
   const telemetry = create();
   telemetry.used('s3', 'ListBuckets', 5);
   telemetry.failed('docker-missing');
   telemetry.started(400);
+  telemetry.save();
   await telemetry.flush();
-  expect(telemetry.status()).toEqual({ available: true, enabled: false });
+  expect(telemetry.status()).toEqual({ available: true, enabled: false, decided: false });
+  expect(batches).toEqual([]);
+  expect(existsSync(file())).toBe(false);
+});
+
+test('remembers a no, and sends nothing', async () => {
+  create().setEnabled(false);
+  const telemetry = create();
+  telemetry.used('s3', 'ListBuckets', 5);
+  await telemetry.flush();
+  expect(telemetry.status()).toEqual({ available: true, enabled: false, decided: true });
   expect(batches).toEqual([]);
   expect(readFileSync(file(), 'utf8')).toBe('{"enabled":false}\n');
+});
+
+test('asks users of 0.2.0, who were only told', async () => {
+  agree();
+  writeFileSync(file(), readFileSync(file(), 'utf8').replace('"agreed":true,', ''));
+  batches = [];
+  const telemetry = create();
+  telemetry.started(400);
+  await telemetry.flush();
+  expect(telemetry.status()).toEqual({ available: true, enabled: false, decided: false });
+  expect(batches).toEqual([]);
 });
 
 test('needs a key and a safe address, and respects DO_NOT_TRACK', () => {
@@ -102,7 +115,7 @@ test('needs a key and a safe address, and respects DO_NOT_TRACK', () => {
 });
 
 test('sends counts without personal data', async () => {
-  const telemetry = create();
+  const telemetry = agree();
   telemetry.used('s3', 'ListBuckets', 5.4);
   telemetry.used('s3', 'ListBuckets', 7, 'NoSuchBucket');
   telemetry.used('s3', 'ListBuckets', 7, 'my secret: /Users/me/file');
@@ -141,7 +154,7 @@ test('sends counts without personal data', async () => {
 });
 
 test('repeats the same events after a failure, also over a restart', async () => {
-  const telemetry = create();
+  const telemetry = agree();
   telemetry.used('iam', 'ListUsers', 1);
   answer = 503;
   await telemetry.flush();
@@ -155,7 +168,7 @@ test('repeats the same events after a failure, also over a restart', async () =>
 });
 
 test('reports an update once', async () => {
-  const telemetry = create();
+  const telemetry = agree();
   telemetry.save();
   const content = readFileSync(file(), 'utf8');
   writeFileSync(file(), content.replace(`"version":"${identity.version}"`, '"version":"0.0.9"'));
@@ -169,7 +182,7 @@ test('reports an update once', async () => {
 });
 
 test('turning it off forgets the ID and everything unsent', async () => {
-  const telemetry = create();
+  const telemetry = agree();
   const { installationId } = telemetry.status();
   await telemetry.flush();
   const before = batches.length;
@@ -184,7 +197,7 @@ test('turning it off forgets the ID and everything unsent', async () => {
   expect(telemetry.status().installationId).not.toBe(installationId);
 });
 
-test('a damaged file counts as turned off', () => {
+test('a damaged file counts as no answer', () => {
   writeFileSync(file(), '{"enabled":true}');
   expect(create().status().enabled).toBe(false);
 });
@@ -208,7 +221,7 @@ test('the API changes the choice and counts operations without their contents', 
   const choice = '/api/system/telemetry';
   expect((await send('PUT', choice, { enabled: true }, 'https://evil.example')).status).toBe(403);
   expect((await send('PUT', choice, { enabled: 'yes' })).status).toBe(400);
-  expect(telemetry.status().enabled).toBe(true);
+  expect(telemetry.status().decided).toBe(false);
   for (const enabled of [false, true]) {
     expect(await (await send('PUT', choice, { enabled })).json()).toMatchObject({ enabled });
   }

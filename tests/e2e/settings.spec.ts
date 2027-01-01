@@ -160,29 +160,48 @@ test('recovers when a file of a page gets lost', async ({ page }) => {
   await expect(heading).toBeVisible();
 });
 
-test('tells about usage data once and turns it off', async ({ page }) => {
-  const notice = page.getByText('AWSome shares anonymous usage data');
-  await page.goto('/settings');
-  await expect(page.getByRole('heading', { name: 'Your name' })).toBeVisible();
-  // The server of these tests runs with DO_NOT_TRACK.
-  await expect(notice).toBeHidden();
+test('asks once whether to share usage data, and takes only a tick as a yes', async ({ page }) => {
+  const dialog = page.getByRole('dialog', { name: 'Welcome to AWSome' });
+  const box = dialog.getByRole('checkbox', { name: 'Share anonymous usage data with Synthel' });
+  const home = page.getByRole('heading', { name: 'Console Home' });
+  await page.goto('/');
+  await expect(home).toBeVisible();
+  // The server of these tests runs with DO_NOT_TRACK, and the name is known.
+  await expect(dialog).toBeHidden();
 
   // The server side has its own tests. Here it only answers, and nothing is stored on this computer.
-  let enabled = true;
+  const answers: boolean[] = [];
+  let status = { available: true, enabled: false, decided: false };
   await page.route('**/api/system/telemetry', async (route) => {
     const body = route.request().postDataJSON() as { enabled: boolean } | null;
-    if (body) ({ enabled } = body);
-    await route.fulfill({ json: { available: true, enabled } });
+    if (body) {
+      answers.push(body.enabled);
+      status = { available: true, enabled: body.enabled, decided: true };
+    }
+    await route.fulfill({ json: status });
   });
-  await page.reload();
-  await expect(notice).toBeVisible();
-  await expectAccessible(page);
-  await button(page, 'Turn off').click();
-  await expect(notice).toBeHidden();
-  expect(enabled).toBe(false);
+  const ask = async () => {
+    status = { available: true, enabled: false, decided: false };
+    await page.reload();
+    await expect(box).not.toBeChecked();
+    await expect(dialog.getByLabel('What is your name?')).toHaveValue('Tester');
+  };
 
-  enabled = true;
+  await ask();
+  await expectAccessible(page);
+  await dialog.getByRole('button', { name: 'Skip' }).click();
+  await expect(dialog).toBeHidden();
+  await ask();
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await expect(dialog).toBeHidden();
+  await ask();
+  await box.click();
+  await dialog.getByRole('button', { name: 'Continue' }).click();
+  await expect(dialog).toBeHidden();
+  await expect.poll(() => answers).toEqual([false, false, true]);
+
   await page.reload();
-  await expect(page.getByRole('heading', { name: 'Your name' })).toBeVisible();
-  await expect(notice).toBeHidden();
+  await expect(home).toBeVisible();
+  await expect(dialog).toBeHidden();
+  await expect(page.getByRole('button', { name: 'Account menu of Tester' })).toBeVisible();
 });

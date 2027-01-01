@@ -14,7 +14,6 @@ import { useEffect, useRef, useState } from 'react';
 import { useAvailableUpdates } from './api.ts';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import { ConnectionAlert } from './Connection.tsx';
-import { UsageDataNotice } from './UsageDataNotice.tsx';
 import { FlashMessages } from './flash.tsx';
 import { localTime } from './format.ts';
 import { DetailsPanel, PanelContext, type Panel } from './panel.tsx';
@@ -50,7 +49,7 @@ export function Shell() {
   const now = useMinute();
   const { isDark, setTheme } = useTheme();
   const [, visit] = useRecentServices();
-  const [userName, setUserName] = usePreference('userName');
+  const [userName] = usePreference('userName');
   const [updating, setUpdating] = useState<string>();
   const updates = useAvailableUpdates().data ?? [];
   const updateTitle = `Update (${updates.map(({ name, version }) => (version ? `${name} ${version}` : name)).join(', ')})`;
@@ -164,7 +163,7 @@ export function Shell() {
           }}
         />
       </header>
-      {userName === null && <Welcome onDone={setUserName} />}
+      <Welcome />
       {updating && <UpdateDialog title={updating} onClose={() => setUpdating(undefined)} />}
       <AppLayout
         headerSelector="#top-navigation"
@@ -205,7 +204,6 @@ export function Shell() {
         notifications={
           <SpaceBetween size="xs">
             <ConnectionAlert />
-            <UsageDataNotice />
             <FlashMessages />
           </SpaceBetween>
         }
