@@ -76,3 +76,48 @@ test('updates only Floci in development, and only when it was started here', asy
   expect(calls).toEqual(['docker compose ps --quiet floci']);
   expect(status.notes).toHaveLength(2);
 });
+
+/** What is offered when the commands give these answers. Commands without one fail. */
+const available = (answers: Record<string, string>, development = false) => {
+  const run = vi.fn<Run>(async (command, args) => {
+    const call = [command, ...args].join(' ');
+    const key = Object.keys(answers).find((start) => call.startsWith(start));
+    if (key === undefined) throw new Error(call);
+    return answers[key]!;
+  });
+  return { run, updater: createUpdater({ development, restart: vi.fn(), run }) };
+};
+const flociRuns = { ...running, 'docker inspect': 'floci/floci:2.8.0' };
+const configured = { 'docker compose config': 'floci/floci:2.8.0' };
+
+test('offers new code, and the Floci that comes with it', async () => {
+  const { updater, run } = available({
+    'git fetch': '',
+    'git rev-list': '3',
+    'git show': 'services:\n  floci:\n    image: floci/floci:2.9.0\n',
+    ...flociRuns,
+  });
+  const expected = [
+    { name: 'AWSome', details: '3 changes' },
+    { name: 'Floci', details: '2.8.0 to 2.9.0' },
+  ];
+  expect(await updater.available()).toEqual(expected);
+  const calls = run.mock.calls.length;
+  expect(await updater.available()).toEqual(expected);
+  expect(run).toHaveBeenCalledTimes(calls);
+});
+
+test('offers nothing when all is new, or nothing can be found out', async () => {
+  const current = { 'git fetch': '', 'git rev-list': '0', ...flociRuns, ...configured };
+  expect(await available(current).updater.available()).toEqual([]);
+  expect(await available({}).updater.available()).toEqual([]);
+});
+
+test('in development only looks for a newer Floci', async () => {
+  const { updater, run } = available(
+    { ...flociRuns, 'docker compose config': 'floci/floci:2.9.0' },
+    true,
+  );
+  expect(await updater.available()).toEqual([{ name: 'Floci', details: '2.8.0 to 2.9.0' }]);
+  expect(run.mock.calls.some(([command]) => command === 'git')).toBe(false);
+});

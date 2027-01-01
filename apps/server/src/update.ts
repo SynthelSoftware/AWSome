@@ -1,13 +1,20 @@
 import { execFile } from 'node:child_process';
 import path from 'node:path';
-import type { UpdateStatus } from '@awsome/shared';
+import type { AvailableUpdate, UpdateStatus } from '@awsome/shared';
 
 const root = path.join(import.meta.dirname, '../../..');
 const minute = 60_000;
+const checkEvery = 60 * minute;
 
 /** Runs a fixed command in AWSome's folder and gives what it prints. Nothing comes from a request. */
-export type Run = (command: string, args: string[], timeoutMs: number) => Promise<string>;
-const runHere: Run = (command, args, timeout) =>
+export type Run = (
+  command: string,
+  args: string[],
+  timeoutMs: number,
+  /** For checks, which may fail without anything being wrong, such as when offline. */
+  quiet?: boolean,
+) => Promise<string>;
+const runHere: Run = (command, args, timeout, quiet) =>
   new Promise((resolve, reject) => {
     execFile(
       command,
@@ -24,7 +31,8 @@ const runHere: Run = (command, args, timeout) =>
       (error, stdout, stderr) => {
         if (!error) return resolve(stdout.trim());
         // Only for the terminal: it may name private addresses.
-        console.error(`${command} ${args.join(' ')} failed:\n${stderr || error.message}`);
+        if (!quiet)
+          console.error(`${command} ${args.join(' ')} failed:\n${stderr || error.message}`);
         reject(error);
       },
     );
@@ -110,11 +118,53 @@ export function createUpdater({ development, restart, run = runHere }: Options) 
       const problem = error instanceof UpdateProblem ? error.message : 'The update failed.';
       status = { state: 'failed', notes: status.notes, problem, restarting: changed };
     }
+    checked = undefined;
     if (changed) restart();
   }
 
+  const ask = (command: string, args: string[], minutes = 1) =>
+    run(command, args, minutes * minute, true);
+
+  /** How many changes the public version has that this one lacks. */
+  async function newCode(): Promise<number> {
+    if (development) return 0;
+    await ask('git', ['fetch', '--quiet']);
+    return Number(await ask('git', ['rev-list', '--count', 'HEAD..@{upstream}']));
+  }
+
+  async function newFloci(changes: number): Promise<AvailableUpdate[]> {
+    const container = await ask('docker', ['compose', 'ps', '--quiet', 'floci']);
+    if (!container) return [];
+    const current = await ask('docker', ['inspect', '--format', '{{.Config.Image}}', container]);
+    // New code can bring a newer Floci with it.
+    const wanted = changes
+      ? /image:\s*(floci\/floci:\S+)/.exec(
+          await ask('git', ['show', '@{upstream}:compose.yaml']),
+        )?.[1]
+      : await ask('docker', ['compose', 'config', '--images', 'floci']);
+    if (!wanted || wanted === current) return [];
+    const version = (image: string) => image.split(':').at(-1);
+    return [{ name: 'Floci', details: `${version(current)} to ${version(wanted)}` }];
+  }
+
+  async function check(): Promise<AvailableUpdate[]> {
+    // Without internet, Git or Docker nothing can be updated, so nothing is offered.
+    const changes = await newCode().catch(() => 0);
+    const floci = await newFloci(changes).catch(() => []);
+    const details = changes === 1 ? '1 change' : `${changes} changes`;
+    return [...(changes ? [{ name: 'AWSome' as const, details }] : []), ...floci];
+  }
+  let checked: { at: number; updates: Promise<AvailableUpdate[]> } | undefined;
+
   return {
     status: () => status,
+    /** What an update would change. Asks at most once an hour, and not during an update. */
+    available() {
+      if (!checked || (status.state !== 'running' && Date.now() - checked.at > checkEvery)) {
+        checked = { at: Date.now(), updates: check() };
+      }
+      return checked.updates;
+    },
     /** Does nothing while an update is already running. */
     start() {
       if (status.state !== 'running') {

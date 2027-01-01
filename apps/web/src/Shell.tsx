@@ -11,6 +11,7 @@ import SpaceBetween from '@cloudscape-design/components/space-between';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
 import TopNavigation from '@cloudscape-design/components/top-navigation';
 import { useEffect, useRef, useState } from 'react';
+import { useAvailableUpdates } from './api.ts';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import { ConnectionAlert } from './Connection.tsx';
 import { FlashMessages } from './flash.tsx';
@@ -38,6 +39,7 @@ export function Shell() {
   const [, visit] = useRecentServices();
   const [userName, setUserName] = usePreference('userName');
   const [updating, setUpdating] = useState(false);
+  const updates = useAvailableUpdates().data ?? [];
   const [panel, setPanel] = useState<Panel>();
   const [panelOpen, setPanelOpen] = useState(true);
   const crumbs = useMatches().flatMap(({ pathname: path, handle, params }) => {
@@ -117,11 +119,23 @@ export function Shell() {
               type: 'menu-dropdown',
               iconName: 'user-profile',
               text: userName || 'Local',
-              ariaLabel: `Account menu of ${userName || 'the local user'}`,
+              ariaLabel: `Account menu of ${userName || 'the local user'}${updates.length ? ', update available' : ''}`,
+              badge: updates.length > 0,
               title: userName || 'Local emulator',
-              description: 'No sign-in. Nothing here connects to a real AWS account.',
+              description: 'No sign-in required.',
               items: [
-                { id: 'update', text: 'Update AWSome and Floci', iconName: 'download' },
+                ...(updates.length
+                  ? [
+                      {
+                        id: 'update',
+                        text: 'Update',
+                        secondaryText: updates
+                          .map(({ name, details }) => `${name}: ${details}`)
+                          .join(', '),
+                        iconName: 'download' as const,
+                      },
+                    ]
+                  : []),
                 { id: 'settings', text: 'Settings', href: '/settings' },
               ],
               onItemClick: ({ detail }) => setUpdating(detail.id === 'update'),
@@ -139,7 +153,7 @@ export function Shell() {
         />
       </header>
       {userName === null && <Welcome onDone={setUserName} />}
-      {updating && <UpdateDialog onClose={() => setUpdating(false)} />}
+      {updating && <UpdateDialog updates={updates} onClose={() => setUpdating(false)} />}
       <AppLayout
         headerSelector="#top-navigation"
         footerSelector="#footer"
@@ -218,9 +232,11 @@ export function Shell() {
       />
       {/* Matches the Cloudscape page background, which does not reach below the app layout. */}
       <footer id="footer" style={{ backgroundColor: isDark ? '#161d26' : '#ffffff' }}>
-        <Box padding={{ horizontal: 'l', vertical: 's' }} color="text-body-secondary">
-          Unofficial. Not affiliated with Amazon Web Services.
-        </Box>
+        {pathname === '/' && (
+          <Box padding={{ horizontal: 'l', vertical: 's' }} color="text-body-secondary">
+            Unofficial. Not affiliated with Amazon Web Services.
+          </Box>
+        )}
       </footer>
     </>
   );

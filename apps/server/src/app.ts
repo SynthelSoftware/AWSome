@@ -101,6 +101,10 @@ export function createApp(
       c.header('Cache-Control', 'no-store');
       return c.json(updater.status());
     });
+    app.get('/api/system/updates', async (c) => {
+      c.header('Cache-Control', 'no-store');
+      return c.json(await updater.available());
+    });
     app.post('/api/system/update', (c) => c.json(updater.start(), 202));
   }
 

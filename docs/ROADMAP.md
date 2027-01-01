@@ -7,7 +7,7 @@ Updated: 2027-01-01
 - **Approved phases:** 4 to 8, in order, with a report after each.
 - **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5, 6, 7 and 8.
 - **Next action:** none approved. Waiting for screenshots of the real console to compare pages with.
-- **Failed tests:** none. 170 unit, 49 integration and 101 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 173 unit, 49 integration and 101 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the

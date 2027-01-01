@@ -1,17 +1,22 @@
-import type { UpdateStatus } from '@awsome/shared';
+import type { AvailableUpdate, UpdateStatus } from '@awsome/shared';
 import Alert from '@cloudscape-design/components/alert';
 import Box from '@cloudscape-design/components/box';
 import Button from '@cloudscape-design/components/button';
 import Modal from '@cloudscape-design/components/modal';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import StatusIndicator from '@cloudscape-design/components/status-indicator';
-import { useMutation, useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { readUpdate, startUpdate } from './api.ts';
 import { ErrorAlert } from './ErrorAlert.tsx';
 
 /** Updates AWSome and Floci. The server does the work, so closing this does not stop it. */
-export function UpdateDialog({ onClose }: { onClose: () => void }) {
+interface Props {
+  updates: AvailableUpdate[];
+  onClose: () => void;
+}
+export function UpdateDialog({ updates, onClose }: Props) {
+  const queryClient = useQueryClient();
   // The new server knows nothing about the update, so the last result is kept here.
   const [result, setResult] = useState<UpdateStatus>();
   const start = useMutation({ mutationFn: startUpdate });
@@ -19,7 +24,10 @@ export function UpdateDialog({ onClose }: { onClose: () => void }) {
     queryKey: ['system', 'update'],
     queryFn: async ({ signal }) => {
       const status = await readUpdate(signal);
-      if (status.state === 'done' || status.state === 'failed') setResult(status);
+      if (status.state === 'done' || status.state === 'failed') {
+        setResult(status);
+        void queryClient.invalidateQueries({ queryKey: ['system', 'updates'] });
+      }
       return status;
     },
     refetchInterval: 1_000,
@@ -35,7 +43,7 @@ export function UpdateDialog({ onClose }: { onClose: () => void }) {
   return (
     <Modal
       visible
-      header="Update AWSome and Floci"
+      header="Update"
       closeAriaLabel="Close"
       onDismiss={onClose}
       footer={
@@ -65,11 +73,24 @@ export function UpdateDialog({ onClose }: { onClose: () => void }) {
       }
     >
       <SpaceBetween size="m">
-        <div>
-          Gets the newest AWSome, and the newest Floci that was tested with it, then restarts what
-          changed. Your data in Floci stays. Programs that use the emulator are interrupted for a
-          moment. This needs the internet and can take a few minutes.
-        </div>
+        {!running && !result && (
+          <SpaceBetween size="m">
+            <div>
+              {updates.map(({ name, details }) => (
+                <div key={name}>
+                  {name}{' '}
+                  <Box variant="span" color="text-body-secondary">
+                    {details}
+                  </Box>
+                </div>
+              ))}
+            </div>
+            <Alert type="warning" header="This restarts what is updated">
+              Save your work first. AWSome and programs that use the emulator stop for a moment.
+              Your data in Floci stays. The update needs the internet and can take a few minutes.
+            </Alert>
+          </SpaceBetween>
+        )}
         {start.isError && <ErrorAlert header="The update did not start" error={start.error} />}
         <div aria-live="polite">
           {shown?.notes.map((note) => (

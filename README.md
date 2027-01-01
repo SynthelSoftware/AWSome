@@ -74,8 +74,9 @@ Open http://localhost:5173. If something does not work, run `npm run doctor`.
 To run the built version as one process on http://localhost:3000, use `npm run build` and then
 `npm start`.
 
-To update, open the menu with your name and choose **Update AWSome and Floci**. Started with
-`npm run dev`, it updates only Floci; get new code with `git pull` and `npm ci`.
+When a newer version exists, the menu with your name shows a dot and **Update**. To find out, AWSome runs
+`git fetch` at most once an hour. Started with `npm run dev`, it checks and updates only Floci; get new
+code with `git pull` and `npm ci`.
 
 Stop the emulator with `docker compose down`; add `-v` to delete its data too.
 

@@ -126,10 +126,28 @@ test('shows the progress and the result of an update', async ({ page }) => {
     }
     return route.fulfill({ json: answer });
   });
+  let updates: object[] = [];
+  await page.route('**/api/system/updates', (route) => route.fulfill({ json: updates }));
   await page.goto('/');
-  await page.getByRole('button', { name: 'Account menu of Tester' }).click();
-  await page.getByRole('menuitem', { name: 'Update AWSome and Floci' }).click();
+  await page.getByRole('button', { name: 'Account menu of Tester', exact: true }).click();
+  await expect(
+    page.getByText('No sign-in required.').filter({ visible: true }).first(),
+  ).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: 'Settings' })).toBeVisible();
+  await expect(page.getByRole('menuitem', { name: /Update/ })).toHaveCount(0);
+
+  updates = [
+    { name: 'AWSome', details: '3 changes' },
+    { name: 'Floci', details: '2.8.0 to 2.9.0' },
+  ];
+  await page.reload();
+  await button(page, 'Account menu of Tester, update available').click();
+  const item = page.getByRole('menuitem', { name: /^Update/ });
+  await expect(item).toContainText('AWSome: 3 changes, Floci: 2.8.0 to 2.9.0');
+  await expectAccessible(page);
+  await item.click();
   const dialog = page.getByRole('dialog');
+  await expect(dialog.getByText('Save your work first.')).toBeVisible();
   await dialog.getByRole('button', { name: 'Update', exact: true }).click();
   await expect(dialog.getByText('Building AWSome')).toBeVisible();
   await expectAccessible(page);

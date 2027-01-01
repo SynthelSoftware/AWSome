@@ -20,7 +20,7 @@ export function Settings() {
     <ContentLayout header={<Header variant="h1">Settings</Header>}>
       <SpaceBetween size="l">
         <Container header={<Header variant="h2">Appearance</Header>}>
-          <FormField label="Theme" description="Saved in this browser.">
+          <FormField label="Theme">
             <RadioGroup
               value={theme}
               onChange={({ detail }) => setTheme(detail.value as Theme)}

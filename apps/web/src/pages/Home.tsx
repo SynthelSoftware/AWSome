@@ -13,6 +13,16 @@ import { ConnectionIndicator } from '../Connection.tsx';
 import { useFavorites, useRecentServices, useRegion } from '../preferences.ts';
 import { services } from '../services/index.ts';
 
+/** The darker edge keeps it visible on white. */
+const yellowStar = (
+  <svg viewBox="0 0 16 16" focusable="false" aria-hidden="true">
+    <path
+      d="m8 1.5 2 4.3 4.7.6-3.5 3.2.9 4.7L8 12l-4.1 2.3.9-4.7L1.3 6.4 6 5.8z"
+      style={{ fill: '#ffc61a', stroke: '#b07d00', strokeWidth: 1, strokeLinejoin: 'round' }}
+    />
+  </svg>
+);
+
 export function Home() {
   const config = useSystemConfig();
   const { data, isError } = useConnectionStatus();
@@ -55,7 +65,7 @@ export function Home() {
                 <SpaceBetween key={id} direction="horizontal" size="xs" alignItems="center">
                   <Button
                     variant="icon"
-                    iconName={favorite ? 'star-filled' : 'star'}
+                    {...(favorite ? { iconSvg: yellowStar } : { iconName: 'star' as const })}
                     ariaLabel={
                       favorite ? `Remove ${name} from favorites` : `Add ${name} to favorites`
                     }

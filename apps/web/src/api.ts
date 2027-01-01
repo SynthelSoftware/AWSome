@@ -5,6 +5,7 @@ import {
   type Capabilities,
   type ConnectionStatus,
   type SystemConfig,
+  type AvailableUpdate,
   type UpdateStatus,
 } from '@awsome/shared';
 import { useQuery } from '@tanstack/react-query';
@@ -62,6 +63,15 @@ export const startUpdate = () =>
   requestJson<UpdateStatus>('/api/system/update', { method: 'POST' });
 export const readUpdate = (signal: AbortSignal) =>
   getJson<UpdateStatus>('/api/system/update', signal);
+
+/** Empty when everything is the newest. The server itself asks at most once an hour. */
+export function useAvailableUpdates() {
+  return useQuery({
+    queryKey: ['system', 'updates'],
+    queryFn: ({ signal }) => getJson<AvailableUpdate[]>('/api/system/updates', signal),
+    refetchInterval: 60 * 60_000,
+  });
+}
 
 /** Checks quickly while disconnected and slowly while connected. Pauses in hidden tabs. */
 export function useConnectionStatus() {
