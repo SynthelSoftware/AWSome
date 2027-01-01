@@ -1,17 +1,9 @@
-import type { Tag } from '@awsome/shared';
 import Box from '@cloudscape-design/components/box';
-import Button from '@cloudscape-design/components/button';
 import Container from '@cloudscape-design/components/container';
-import ContentLayout from '@cloudscape-design/components/content-layout';
-import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard';
 import Header from '@cloudscape-design/components/header';
-import KeyValuePairs from '@cloudscape-design/components/key-value-pairs';
-import SpaceBetween from '@cloudscape-design/components/space-between';
-import Tabs, { type TabsProps } from '@cloudscape-design/components/tabs';
-import type { ReactNode } from 'react';
-import { useNavigate, useParams, useSearchParams } from 'react-router';
-import { ButtonRow } from '../../ButtonRow.tsx';
+import { useNavigate, useParams } from 'react-router';
 import { formatDate } from '../../format.ts';
+import { Detail, EditButton, tagsTab } from '../../Detail.tsx';
 import { Load } from '../../Load.tsx';
 import { PageLink } from '../../PageLink.tsx';
 import { ResourceTable } from '../../ResourceTable.tsx';
@@ -33,91 +25,6 @@ import {
 } from './iam.ts';
 import { GroupUsers, UserGroups } from './Members.tsx';
 import { Permissions } from './Permissions.tsx';
-
-interface LayoutProps {
-  title: string;
-  arn: string;
-  actions: ReactNode;
-  summary: { label: string; value: ReactNode }[];
-  tabs: TabsProps.Tab[];
-}
-
-/** What every IAM detail page has: actions, a summary with the ARN, and tabs kept in the address. */
-function Detail({ title, arn, actions, summary, tabs }: LayoutProps) {
-  const [params, setParams] = useSearchParams();
-  const active = tabs.find(({ id }) => id === params.get('tab')) ?? tabs[0]!;
-  return (
-    <ContentLayout
-      header={
-        <Header variant="h1" actions={<ButtonRow>{actions}</ButtonRow>}>
-          {title}
-        </Header>
-      }
-    >
-      <SpaceBetween size="l">
-        <Container header={<Header variant="h2">Summary</Header>}>
-          <KeyValuePairs
-            columns={3}
-            items={[
-              {
-                label: 'ARN',
-                value: (
-                  <CopyToClipboard
-                    variant="inline"
-                    textToCopy={arn}
-                    textToDisplay={arn}
-                    copyButtonAriaLabel="Copy ARN"
-                    copySuccessText="ARN copied"
-                    copyErrorText="The ARN could not be copied"
-                  />
-                ),
-              },
-              ...summary,
-            ]}
-          />
-        </Container>
-        <Tabs
-          ariaLabel={`Details of ${title}`}
-          tabs={tabs}
-          activeTabId={active.id}
-          onChange={({ detail }) => setParams({ tab: detail.activeTabId })}
-        />
-      </SpaceBetween>
-    </ContentLayout>
-  );
-}
-
-function EditButton({ href, children }: { href: string; children: ReactNode }) {
-  const navigate = useNavigate();
-  return <Button onClick={() => void navigate(href)}>{children}</Button>;
-}
-
-const tagsTab = (tags: Tag[] | undefined, path: string): TabsProps.Tab => ({
-  id: 'tags',
-  label: 'Tags',
-  content: (
-    <Container
-      header={
-        <Header
-          variant="h2"
-          counter={`(${tags?.length ?? 0})`}
-          actions={<EditButton href={`${path}/tags`}>Edit tags</EditButton>}
-        >
-          Tags
-        </Header>
-      }
-    >
-      {tags?.length ? (
-        <KeyValuePairs
-          columns={3}
-          items={tags.map(({ Key, Value }) => ({ label: Key, value: Value || '-' }))}
-        />
-      ) : (
-        'No tags.'
-      )}
-    </Container>
-  ),
-});
 
 const Document = ({ children }: { children: string }) => (
   <Box variant="code">

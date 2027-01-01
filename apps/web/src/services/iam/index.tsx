@@ -1,7 +1,7 @@
 import HelpPanel from '@cloudscape-design/components/help-panel';
-import { redirect, type RouteObject } from 'react-router';
-import type { PageHandle, ServiceDefinition } from '../index.ts';
-import { page } from '../page.ts';
+import { redirect } from 'react-router';
+import type { ServiceDefinition } from '../index.ts';
+import { page, resource } from '../page.ts';
 
 const help = (
   <HelpPanel header={<h2>Identity and Access Management</h2>}>
@@ -39,32 +39,6 @@ const attachPolicies = page(
 );
 const tags = page('tags', 'Edit tags', async () => (await import('./Edit.tsx')).EditTags);
 
-/** A list page with the detail page of one resource, and that resource's own pages, below it. */
-function resource(
-  path: string,
-  title: string,
-  param: string,
-  list: RouteObject['lazy'],
-  detail: RouteObject['lazy'],
-  pages: RouteObject[],
-): RouteObject {
-  return {
-    path,
-    handle: { title, help } satisfies PageHandle,
-    children: [
-      { index: true, lazy: list! },
-      {
-        path: `:${param}`,
-        // The name of a policy is the last part of its ARN.
-        handle: {
-          title: (params) => params[param]?.split('/').at(-1) ?? '',
-        } satisfies PageHandle,
-        children: [{ index: true, lazy: detail! }, ...pages],
-      },
-    ],
-  };
-}
-
 export const iam: ServiceDefinition = {
   id: 'iam',
   name: 'IAM',
@@ -100,6 +74,7 @@ export const iam: ServiceDefinition = {
     resource(
       'users',
       'Users',
+      help,
       'user',
       async () => ({ Component: (await import('./Lists.tsx')).UserList }),
       async () => ({ Component: (await import('./Details.tsx')).UserDetail }),
@@ -117,6 +92,7 @@ export const iam: ServiceDefinition = {
     resource(
       'groups',
       'User groups',
+      help,
       'group',
       async () => ({ Component: (await import('./Lists.tsx')).GroupList }),
       async () => ({ Component: (await import('./Details.tsx')).GroupDetail }),
@@ -130,6 +106,7 @@ export const iam: ServiceDefinition = {
     resource(
       'roles',
       'Roles',
+      help,
       'role',
       async () => ({ Component: (await import('./Lists.tsx')).RoleList }),
       async () => ({ Component: (await import('./Details.tsx')).RoleDetail }),
@@ -149,6 +126,7 @@ export const iam: ServiceDefinition = {
     resource(
       'policies',
       'Policies',
+      help,
       'policy',
       async () => ({ Component: (await import('./Lists.tsx')).PolicyList }),
       async () => ({ Component: (await import('./Details.tsx')).PolicyDetail }),

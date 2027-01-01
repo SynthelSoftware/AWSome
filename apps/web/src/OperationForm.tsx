@@ -18,6 +18,8 @@ export interface FormText {
   submitText?: string;
   success: string;
   returnTo: string;
+  /** Where to go instead, when that depends on the answer, such as a new ID. */
+  resultPath?: (result: unknown) => string;
   /** Where Cancel goes, when that is a different page. */
   cancelTo?: string;
   /** Extra buttons on the left, such as Delete. */
@@ -49,9 +51,9 @@ export function OperationForm(props: Props) {
   const [submitted, setSubmitted] = useState(false);
   const save = useMutation({
     mutationFn: props.save,
-    onSuccess: async () => {
+    onSuccess: async (result) => {
       flashSuccess(props.success);
-      await navigate(returnTo);
+      await navigate(props.resultPath?.(result) ?? returnTo);
     },
     onSettled: () => queryClient.invalidateQueries({ queryKey: props.affects }),
   });

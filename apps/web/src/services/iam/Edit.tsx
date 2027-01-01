@@ -5,6 +5,7 @@ import Input from '@cloudscape-design/components/input';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import { useState } from 'react';
 import { useParams } from 'react-router';
+import type { Command } from '../../commands.ts';
 import { Load } from '../../Load.tsx';
 import { NameField, TagsField } from './Create.tsx';
 import {
@@ -16,7 +17,6 @@ import {
   useIam,
   useIamList,
   userPath,
-  type IamCommand,
 } from './iam.ts';
 import { IamForm } from './IamForm.tsx';
 import { PolicyEditor } from './PolicyEditor.tsx';
@@ -265,12 +265,7 @@ function TagsForm({ kind, id, label, current, path }: TagsProps) {
 }
 
 /** IAM changes tags one by one, so only the differences are sent. */
-function tagChanges(
-  kind: TagTarget,
-  id: object,
-  before: Tag[],
-  after: Tag[],
-): IamCommand[] | string {
+function tagChanges(kind: TagTarget, id: object, before: Tag[], after: Tag[]): Command[] | string {
   const invalid = iamTags.safeParse(after).error?.issues[0]?.message;
   if (invalid) return invalid;
   const TagKeys = before.map(({ Key }) => Key).filter((key) => !after.some((t) => t.Key === key));

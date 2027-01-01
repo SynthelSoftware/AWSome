@@ -1,6 +1,7 @@
-import type { IamInput, IamOperation, IamOutputs } from '@awsome/shared';
+import { iamInputs, type IamInput, type IamOperation, type IamOutputs } from '@awsome/shared';
 import { useQuery } from '@tanstack/react-query';
 import { ApiFailure, callAws } from '../../api.ts';
+import type { Command, Runner, Step } from '../../commands.ts';
 
 /** IAM is global. The server sends every call to us-east-1, as AWS does. */
 export const iamRegion = 'us-east-1';
@@ -15,20 +16,10 @@ export function callIam<Name extends IamOperation>(
   return callAws<Output<Name>>('iam', operation, iamRegion, input, signal);
 }
 
-/** One change, kept as data so it can be checked, shown as a CLI command and run. */
-export interface IamCommand {
-  operation: IamOperation;
-  input: object;
-}
 export const command = <Name extends IamOperation>(
   operation: Name,
   input: IamInput<Name>,
-): IamCommand => ({ operation, input });
-
-/** Runs changes one at a time and stops at the first failure. */
-export async function runIam(commands: IamCommand[]) {
-  for (const { operation, input } of commands) await callIam(operation, input as never);
-}
+): Command => ({ operation, input });
 
 type ListOperation = Extract<keyof IamOutputs, `List${string}` | 'GetGroup'>;
 
@@ -55,6 +46,12 @@ async function listAll<Name extends ListOperation, Item>(
 
 /** Every change may affect several lists, so a change refreshes everything under this key. */
 export const iamKey = ['iam'];
+export const iamRunner: Runner = {
+  service: 'iam',
+  region: iamRegion,
+  key: iamKey,
+  inputs: iamInputs,
+};
 
 /** `pick` must always be the same for one operation, because it is not part of the cache key. */
 export function useIamList<Name extends ListOperation, Item>(
@@ -137,11 +134,6 @@ export const prettyJson = (text: string) => {
 };
 
 export type Target = Owner | { kind: 'Policy'; name: string; arn: string };
-
-/** One step of a deletion, with words for the person who confirms it. */
-export interface Step extends IamCommand {
-  text: string;
-}
 
 /**
  * IAM refuses to delete something that is still in use. Like the AWS console, AWSome removes what is
