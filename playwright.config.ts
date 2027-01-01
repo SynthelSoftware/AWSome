@@ -1,0 +1,21 @@
+import { defineConfig } from '@playwright/test';
+
+const server = (port: number, endpoint: string) => ({
+  command: `node apps/server/src/main.ts --port ${port} --endpoint ${endpoint}`,
+  url: `http://localhost:${port}/api/system/config`,
+  reuseExistingServer: false,
+});
+
+// Needs "npm run build" and a running emulator. Uses installed Chrome, so nothing is downloaded.
+export default defineConfig({
+  testDir: 'e2e',
+  fullyParallel: true,
+  timeout: 20_000,
+  forbidOnly: Boolean(process.env.CI),
+  use: { baseURL: 'http://localhost:3100', channel: 'chrome', trace: 'retain-on-failure' },
+  webServer: [
+    server(3100, 'http://localhost:4566'),
+    // Nothing listens on port 1, so this one shows the offline state.
+    server(3101, 'http://127.0.0.1:1'),
+  ],
+});

@@ -4,7 +4,7 @@ import { defineConfig } from 'eslint/config';
 import tseslint from 'typescript-eslint';
 
 export default defineConfig(
-  { ignores: ['**/dist/', 'reference/'] },
+  { ignores: ['**/dist/', 'reference/', 'test-results/'] },
   js.configs.recommended,
   tseslint.configs.recommended,
   { files: ['scripts/*.js'], languageOptions: { globals: { process: false, console: false } } },

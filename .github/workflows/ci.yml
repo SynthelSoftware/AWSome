@@ -41,5 +41,7 @@ jobs:
       - run: npm ci
       - run: docker compose up -d --wait
       - run: npm run test:integration
+      - run: npm run build
+      - run: npm run test:e2e
       - if: failure()
         run: docker compose logs --tail 200
