@@ -9,6 +9,9 @@ import os from 'node:os';
 import path from 'node:path';
 import type { UpdateStatus } from '@awsome/shared';
 
+// Tests are not usage, whatever was chosen on this computer.
+process.env.DO_NOT_TRACK = '1';
+
 const windows = process.platform === 'win32';
 const folder = mkdtempSync(path.join(os.tmpdir(), 'awsome-update-'));
 const inside = (name: string) => path.join(folder, name);

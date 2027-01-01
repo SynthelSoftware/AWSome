@@ -7,5 +7,8 @@ export const identity = {
   version: '0.1.0',
   repositoryUrl: 'https://github.com/SynthelSoftware/AWSome',
   /** Gets usage data after a user agreed. The key may be public. While empty, the setting is absent. */
-  posthog: { host: 'https://eu.i.posthog.com', key: '' as string },
+  posthog: {
+    host: 'https://eu.i.posthog.com',
+    key: 'phc_oAs5ECPC2mGoQGfnUkSjMZh4WLXhnQRbNJmWkqworVKA' as string,
+  },
 } as const;

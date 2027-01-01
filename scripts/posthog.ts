@@ -140,7 +140,7 @@ GROUP BY service, operation, code, version ORDER BY installations DESC, times DE
 };
 
 /** The first column of a chart is its horizontal axis, and the second its value. */
-const describe = ({ display, sql }: Chart) => {
+export const describe = ({ display, sql }: Chart) => {
   const [x, y] = [...sql.matchAll(/^SELECT (?:.*? AS )?(\w+), .*? AS (\w+)/gs)][0]?.slice(1) ?? [];
   const isChart = display === 'ActionsBar' || display === 'ActionsLineGraph';
   return {

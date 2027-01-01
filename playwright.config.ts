@@ -4,6 +4,8 @@ const server = (port: number, endpoint: string) => ({
   command: `node apps/server/src/main.ts --port ${port} --endpoint ${endpoint}`,
   url: `http://localhost:${port}/api/system/config`,
   reuseExistingServer: false,
+  // Tests are not usage, whatever was chosen on this computer.
+  env: { DO_NOT_TRACK: '1' },
 });
 
 // Needs "npm run build" and a running emulator. Uses installed Chrome, so nothing is downloaded.

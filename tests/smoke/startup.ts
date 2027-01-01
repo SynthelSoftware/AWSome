@@ -5,6 +5,9 @@ import { once } from 'node:events';
 import net from 'node:net';
 import type { Capabilities } from '@awsome/shared';
 
+// Tests are not usage, whatever was chosen on this computer.
+process.env.DO_NOT_TRACK = '1';
+
 const port = await freePort();
 const url = `http://localhost:${port}`;
 const server = spawn(process.execPath, ['apps/server/src/main.ts', '--port', String(port)], {

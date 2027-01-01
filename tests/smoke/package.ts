@@ -8,6 +8,9 @@ import net from 'node:net';
 import os from 'node:os';
 import path from 'node:path';
 
+// Tests are not usage, whatever was chosen on this computer.
+process.env.DO_NOT_TRACK = '1';
+
 const windows = process.platform === 'win32';
 const manager = process.argv.find((arg) => /^(npm|pnpm|yarn|bun)$/.test(arg)) ?? 'npm';
 const withEmulator = process.argv.includes('--emulator');

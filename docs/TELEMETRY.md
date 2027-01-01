@@ -4,8 +4,7 @@ AWSome can share anonymous usage data with its maintainers at Synthel. **This is
 only when you turn on **Share anonymous usage data with Synthel** in the settings, and turning it off there
 stops it at once. Without your choice, nothing is counted, stored or sent.
 
-Versions without a PostHog project do not show the setting and cannot send anything. This is the case until
-the maintainers set one up.
+Version 0.1.0 does not have this setting and cannot send anything.
 
 ## What is sent
 

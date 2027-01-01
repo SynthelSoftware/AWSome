@@ -164,7 +164,7 @@ test('shares usage data only after it was turned on', async ({ page }) => {
   const toggle = page.getByRole('switch', { name: /Share anonymous usage data/ });
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Your name' })).toBeVisible();
-  // The server of these tests has no PostHog project, so there is nothing to turn on.
+  // The server of these tests runs with DO_NOT_TRACK, so there is nothing to turn on.
   await expect(toggle).toBeHidden();
 
   // The server side has its own tests. Here it only answers, and nothing is stored on this computer.
