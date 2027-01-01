@@ -24,6 +24,11 @@ export function cliCommand(
     if (call.service === 'ec2' && name === 'Icmp') {
       return [`--icmp-type-code ${quote(JSON.stringify(value), shell)}`];
     }
+    if (call.operation === 'RunInstances' && name === 'MaxCount') return [];
+    if (call.operation === 'RunInstances' && name === 'MinCount') {
+      const { MinCount, MaxCount } = call.input as { MinCount: number; MaxCount: number };
+      return [`--count ${MinCount === MaxCount ? MinCount : `${MinCount}:${MaxCount}`}`];
+    }
     // The CLI encodes user data itself, but expects other binary input in Base64.
     if (name === 'UserData') return [`--user-data ${quote(fromBase64(String(value)), shell)}`];
     if (name === 'PublicKeyMaterial') return [`--public-key-material ${toBase64(String(value))}`];
