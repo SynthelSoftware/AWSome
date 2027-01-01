@@ -1,0 +1,10 @@
+node_modules/
+dist/
+.env
+.DS_Store
+*.log
+
+# Private: reference screenshots and personal tool lists
+/reference/
+/SKILLS.md
+/.claude/

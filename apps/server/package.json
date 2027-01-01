@@ -1,0 +1,13 @@
+{
+  "name": "@awsome/server",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "license": "Apache-2.0",
+  "dependencies": {
+    "@awsome/shared": "0.0.0",
+    "@hono/node-server": "^2.2.0",
+    "hono": "^5.0.7",
+    "zod": "^4.6.7"
+  }
+}
