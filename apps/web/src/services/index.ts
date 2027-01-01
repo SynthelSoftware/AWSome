@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react';
-import type { RouteObject } from 'react-router';
+import type { Params, RouteObject } from 'react-router';
 import { s3 } from './s3/index.tsx';
 
 export interface ServiceDefinition {
@@ -14,7 +14,7 @@ export interface ServiceDefinition {
 
 /** Route handles feed the breadcrumbs, page title and help panel. */
 export interface PageHandle {
-  title: string;
+  title: string | ((params: Params) => string);
   help?: ReactNode;
 }
 

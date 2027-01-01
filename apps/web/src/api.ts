@@ -2,6 +2,7 @@ import {
   regionHeader,
   type ApiError,
   type ApiErrorBody,
+  type Capabilities,
   type ConnectionStatus,
   type SystemConfig,
 } from '@awsome/shared';
@@ -64,4 +65,16 @@ export function useConnectionStatus() {
     refetchInterval: (query) =>
       query.state.status === 'success' && query.state.data?.state === 'connected' ? 30_000 : 5_000,
   });
+}
+
+/** Why the emulator cannot run an operation, or undefined when it can. */
+export function useUnsupportedReason(service: string, operation: string): string | undefined {
+  const { data } = useQuery({
+    queryKey: ['system', 'capabilities'],
+    queryFn: ({ signal }) => getJson<Capabilities>('/api/system/capabilities', signal),
+    staleTime: Infinity,
+  });
+  const capability = data?.services[service]?.[operation];
+  if (!data || (capability && capability.status !== 'unsupported')) return undefined;
+  return capability?.note ?? 'The emulator does not support this operation.';
 }

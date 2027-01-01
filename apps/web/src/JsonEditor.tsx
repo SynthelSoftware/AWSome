@@ -1,0 +1,54 @@
+import { json, jsonParseLinter } from '@codemirror/lang-json';
+import { linter, lintGutter } from '@codemirror/lint';
+import { EditorState } from '@codemirror/state';
+import { oneDark } from '@codemirror/theme-one-dark';
+import { basicSetup, EditorView } from 'codemirror';
+import { useEffect, useEffectEvent, useRef } from 'react';
+import { useTheme } from './preferences.ts';
+
+interface Props {
+  /** Starting text. Later changes come from the user through `onChange`. */
+  initialValue: string;
+  onChange: (value: string) => void;
+  ariaLabel: string;
+}
+
+export function JsonEditor({ initialValue, onChange, ariaLabel }: Props) {
+  const host = useRef<HTMLDivElement>(null);
+  const text = useRef(initialValue);
+  const { isDark } = useTheme();
+  const changed = useEffectEvent((value: string) => {
+    text.current = value;
+    onChange(value);
+  });
+
+  useEffect(() => {
+    const parseProblems = jsonParseLinter();
+    const view = new EditorView({
+      parent: host.current!,
+      state: EditorState.create({
+        doc: text.current,
+        extensions: [
+          basicSetup,
+          json(),
+          linter((current) => (current.state.doc.length ? parseProblems(current) : [])),
+          lintGutter(),
+          EditorView.lineWrapping,
+          EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
+          EditorView.theme({
+            '&': { border: '1px solid #8c8c94', borderRadius: '8px', fontSize: '13px' },
+            '.cm-content': { minHeight: '240px' },
+            '.cm-scroller': { maxHeight: '480px', overflow: 'auto', borderRadius: '8px' },
+          }),
+          isDark ? oneDark : [],
+          EditorView.updateListener.of((update) => {
+            if (update.docChanged) changed(update.state.doc.toString());
+          }),
+        ],
+      }),
+    });
+    return () => view.destroy();
+  }, [isDark, ariaLabel]);
+
+  return <div ref={host} />;
+}

@@ -30,9 +30,11 @@ export function Shell() {
   const [region, setRegion] = useRegion();
   const { isDark, setTheme } = useTheme();
   const [, visit] = useRecentServices();
-  const crumbs = useMatches().flatMap(({ pathname: path, handle }) =>
-    handle ? [{ path, ...(handle as PageHandle) }] : [],
-  );
+  const crumbs = useMatches().flatMap(({ pathname: path, handle, params }) => {
+    if (!handle) return [];
+    const { title, help } = handle as PageHandle;
+    return [{ path, help, title: typeof title === 'string' ? title : title(params) }];
+  });
   const title = crumbs.at(-1)?.title;
   const help = crumbs.findLast((crumb) => crumb.help)?.help;
   const service = services.find(({ id }) => pathname.split('/')[1] === id);

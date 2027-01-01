@@ -5,22 +5,22 @@ import Button from '@cloudscape-design/components/button';
 import CollectionPreferences from '@cloudscape-design/components/collection-preferences';
 import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard';
 import Header from '@cloudscape-design/components/header';
+import Link from '@cloudscape-design/components/link';
 import Pagination from '@cloudscape-design/components/pagination';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import Table, { type TableProps } from '@cloudscape-design/components/table';
 import TextFilter from '@cloudscape-design/components/text-filter';
 import { useNavigate } from 'react-router';
 import { ErrorAlert } from '../../ErrorAlert.tsx';
+import { formatDate } from '../../format.ts';
 import { usePreference } from '../../preferences.ts';
-import { useBuckets, type Bucket } from './buckets.ts';
-
-const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeStyle: 'long' });
+import { bucketPath, useBuckets, type Bucket } from './buckets.ts';
 
 const columns: (TableProps.ColumnDefinition<Bucket> & { id: string; header: string })[] = [
   {
     id: 'name',
     header: 'Name',
-    cell: ({ name }) => name,
+    cell: ({ name }) => <BucketLink name={name} />,
     sortingField: 'name',
     isRowHeader: true,
   },
@@ -34,10 +34,24 @@ const columns: (TableProps.ColumnDefinition<Bucket> & { id: string; header: stri
   {
     id: 'created',
     header: 'Creation date',
-    cell: ({ created }) => (created ? dateFormat.format(new Date(created)) : '-'),
+    cell: ({ created }) => formatDate(created),
     sortingField: 'created',
   },
 ];
+function BucketLink({ name }: { name: string }) {
+  const navigate = useNavigate();
+  return (
+    <Link
+      href={bucketPath(name)}
+      onFollow={(event) => {
+        event.preventDefault();
+        void navigate(bucketPath(name));
+      }}
+    >
+      {name}
+    </Link>
+  );
+}
 const pageSizes = [10, 25, 50, 100];
 
 export function BucketList() {
@@ -49,7 +63,7 @@ export function BucketList() {
   const hidden = storedHidden?.split(',') ?? [];
 
   const create = (
-    <Button variant="primary" onClick={() => void navigate('/s3/buckets/create')}>
+    <Button variant="primary" onClick={() => void navigate('/s3/create-bucket')}>
       Create bucket
     </Button>
   );
@@ -136,10 +150,13 @@ export function BucketList() {
                 />
                 <Button
                   disabled={!selected}
-                  onClick={() =>
-                    selected &&
-                    void navigate(`/s3/buckets/${encodeURIComponent(selected.name)}/delete`)
-                  }
+                  onClick={() => selected && void navigate(`${bucketPath(selected.name)}/empty`)}
+                >
+                  Empty
+                </Button>
+                <Button
+                  disabled={!selected}
+                  onClick={() => selected && void navigate(`${bucketPath(selected.name)}/delete`)}
                 >
                   Delete
                 </Button>

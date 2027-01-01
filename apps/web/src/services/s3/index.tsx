@@ -1,5 +1,6 @@
 import HelpPanel from '@cloudscape-design/components/help-panel';
-import { redirect } from 'react-router';
+import type { ComponentType, ReactNode } from 'react';
+import { redirect, type RouteObject } from 'react-router';
 import type { PageHandle, ServiceDefinition } from '../index.ts';
 
 const bucketsHelp = (
@@ -28,6 +29,30 @@ const deleteHelp = (
   </HelpPanel>
 );
 
+const bucketHelp = (
+  <HelpPanel header={<h2>Bucket details</h2>}>
+    <p>
+      Objects are listed by name. Folders are only shared beginnings of object names, such as{' '}
+      <code>logs/</code>.
+    </p>
+    <p>
+      <b>Properties</b> covers versioning, tags and encryption. <b>Permissions</b> covers public
+      access, the bucket policy and CORS. <b>Management</b> covers lifecycle rules.
+    </p>
+  </HelpPanel>
+);
+
+/** One page below a bucket. */
+function page(
+  path: string,
+  title: string,
+  load: () => Promise<ComponentType>,
+  help?: ReactNode,
+): RouteObject {
+  const handle: PageHandle = { title, ...(help && { help }) };
+  return { path, handle, lazy: async () => ({ Component: await load() }) };
+}
+
 export const s3: ServiceDefinition = {
   id: 's3',
   name: 'S3',
@@ -35,6 +60,11 @@ export const s3: ServiceDefinition = {
   navigation: [{ text: 'General purpose buckets', href: '/s3/buckets' }],
   routes: [
     { index: true, loader: () => redirect('/s3/buckets') },
+    {
+      path: 'create-bucket',
+      handle: { title: 'Create bucket', help: createHelp } satisfies PageHandle,
+      lazy: async () => ({ Component: (await import('./CreateBucket.tsx')).CreateBucket }),
+    },
     {
       path: 'buckets',
       handle: { title: 'Buckets', help: bucketsHelp } satisfies PageHandle,
@@ -44,14 +74,85 @@ export const s3: ServiceDefinition = {
           lazy: async () => ({ Component: (await import('./BucketList.tsx')).BucketList }),
         },
         {
-          path: 'create',
-          handle: { title: 'Create bucket', help: createHelp } satisfies PageHandle,
-          lazy: async () => ({ Component: (await import('./CreateBucket.tsx')).CreateBucket }),
-        },
-        {
-          path: ':bucket/delete',
-          handle: { title: 'Delete bucket', help: deleteHelp } satisfies PageHandle,
-          lazy: async () => ({ Component: (await import('./DeleteBucket.tsx')).DeleteBucket }),
+          path: ':bucket',
+          handle: {
+            title: ({ bucket }) => bucket ?? '',
+            help: bucketHelp,
+          } satisfies PageHandle,
+          lazy: async () => ({ Component: (await import('./BucketLayout.tsx')).BucketLayout }),
+          children: [
+            {
+              index: true,
+              lazy: async () => ({ Component: (await import('./BucketDetail.tsx')).BucketDetail }),
+            },
+            page(
+              'delete',
+              'Delete bucket',
+              async () => (await import('./DeleteBucket.tsx')).DeleteBucket,
+              deleteHelp,
+            ),
+            page(
+              'empty',
+              'Empty bucket',
+              async () => (await import('./EmptyBucket.tsx')).EmptyBucket,
+            ),
+            page('upload', 'Upload', async () => (await import('./Upload.tsx')).Upload),
+            page(
+              'create-folder',
+              'Create folder',
+              async () => (await import('./CreateFolder.tsx')).CreateFolder,
+            ),
+            page(
+              'object',
+              'Object details',
+              async () => (await import('./ObjectDetail.tsx')).ObjectDetail,
+            ),
+            page(
+              'object-tags',
+              'Edit object tags',
+              async () => (await import('./ObjectTags.tsx')).ObjectTags,
+            ),
+            page(
+              'versioning',
+              'Edit Bucket Versioning',
+              async () => (await import('./settings/Versioning.tsx')).EditVersioning,
+            ),
+            page(
+              'tags',
+              'Edit bucket tags',
+              async () => (await import('./settings/Tags.tsx')).EditTags,
+            ),
+            page(
+              'encryption',
+              'Edit default encryption',
+              async () => (await import('./settings/Encryption.tsx')).EditEncryption,
+            ),
+            page(
+              'public-access',
+              'Edit Block public access',
+              async () => (await import('./settings/PublicAccess.tsx')).EditPublicAccess,
+            ),
+            page(
+              'policy',
+              'Edit bucket policy',
+              async () => (await import('./settings/JsonSettings.tsx')).EditPolicy,
+            ),
+            page(
+              'cors',
+              'Edit CORS',
+              async () => (await import('./settings/JsonSettings.tsx')).EditCors,
+            ),
+            page(
+              'lifecycle',
+              'Edit lifecycle rules',
+              async () => (await import('./settings/JsonSettings.tsx')).EditLifecycle,
+            ),
+            page(
+              'create-lifecycle-rule',
+              'Create lifecycle rule',
+              async () => (await import('./settings/CreateLifecycleRule.tsx')).CreateLifecycleRule,
+            ),
+          ],
         },
       ],
     },

@@ -1,7 +1,7 @@
 import Flashbar from '@cloudscape-design/components/flashbar';
 import { useSyncExternalStore } from 'react';
 
-let messages: { id: string; text: string }[] = [];
+let messages: { id: string; type: 'success' | 'warning'; text: string }[] = [];
 const listeners = new Set<() => void>();
 
 function update(next: typeof messages) {
@@ -9,10 +9,13 @@ function update(next: typeof messages) {
   listeners.forEach((listener) => listener());
 }
 
-/** Shows a success message that stays while the user moves to another page. */
-export function flashSuccess(text: string) {
-  update([{ id: crypto.randomUUID(), text }, ...messages].slice(0, 3));
+function flash(type: 'success' | 'warning', text: string) {
+  update([{ id: crypto.randomUUID(), type, text }, ...messages].slice(0, 3));
 }
+
+/** Messages stay while the user moves to another page. */
+export const flashSuccess = (text: string) => flash('success', text);
+export const flashWarning = (text: string) => flash('warning', text);
 
 export function FlashMessages() {
   const current = useSyncExternalStore(
@@ -24,9 +27,9 @@ export function FlashMessages() {
   );
   return (
     <Flashbar
-      items={current.map(({ id, text }) => ({
+      items={current.map(({ id, type, text }) => ({
         id,
-        type: 'success',
+        type,
         content: text,
         dismissible: true,
         dismissLabel: 'Dismiss message',
