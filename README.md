@@ -4,11 +4,11 @@ An unofficial local console for AWS emulators.
 
 > Independent project. Not affiliated with, endorsed by or sponsored by Amazon Web Services. AWS and related marks are trademarks of Amazon.com, Inc. or its affiliates.
 
-![The S3 bucket list in AWSome](docs/console.png)
+![A bucket's objects in AWSome](docs/console.png)
 
-**Early development.** With [Floci](https://github.com/floci-io/floci) as the emulator, you can list,
-create and delete S3 buckets. Objects, bucket settings and other services are not available yet. See
-the [roadmap](docs/ROADMAP.md).
+**Early development.** With [Floci](https://github.com/floci-io/floci) as the emulator, you can manage
+S3: buckets, folders, uploads and downloads, versions, tags, encryption, public access, policies, CORS
+and lifecycle rules. Other services are not available yet. See the [roadmap](docs/ROADMAP.md).
 
 ## Requirements
 
@@ -48,6 +48,7 @@ Copy `.env.example` to `.env` to start.
 | `AWS_ACCESS_KEY_ID`     |                           | `test`                  |
 | `AWS_SECRET_ACCESS_KEY` |                           | `test`                  |
 | `AWS_REGION`            |                           | `us-east-1`             |
+| `MAX_UPLOAD_BYTES`      | `--max-upload-bytes`      | `5368709120` (5 GiB)    |
 |                         | `--allow-endpoint <host>` | none                    |
 
 Pass flags after `--`, for example `npm run dev -- --port 3001`. `PORT` is the local API server;

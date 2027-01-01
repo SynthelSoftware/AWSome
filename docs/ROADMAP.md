@@ -4,13 +4,16 @@
 
 Updated: 2027-01-01
 
-- **Approved phase:** 0B, built and awaiting review. Phase 1 is not approved.
-- **Completed:** Phase 0A and everything in Phase 0B except the code of conduct.
+- **Approved phase:** 1 (S3), built and awaiting review. Phase 2 is not approved.
+- **Completed:** Phases 0A, 0B and 1, except the code of conduct.
 - **In progress:** nothing.
-- **Failed tests:** none. 80 unit, 4 integration and 8 browser tests pass, and the smoke test passes.
-- **Not verified:** CI has never run because nothing is pushed, so Windows and Linux are untested.
-  The S3 pages have not been compared with the real console: they follow the public AWS
-  documentation because reference screenshots were not available.
+- **Failed tests:** none. 90 unit, 14 integration and 29 browser tests pass, and the smoke test passes.
+  5 PowerShell quoting tests are skipped on machines without PowerShell.
+- **Not verified:**
+  - CI has never run because nothing is pushed, so Windows and Linux are untested.
+  - The S3 pages follow the public AWS documentation. They have not been compared with the real console.
+  - CLI commands: names and options match the AWS CLI reference, and Bash quoting is tested, but they
+    have not been run with the AWS CLI.
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
   - Cloudscape makes the first load large: about 365 kB of JS and 223 kB of CSS, gzipped.
@@ -23,8 +26,11 @@ Updated: 2027-01-01
   - Hosts named with `--allow-endpoint` must still resolve to a private or loopback address.
   - The bucket list selects one bucket at a time, like AWS.
   - Browser tests use installed Google Chrome. Playwright's own browser does not support macOS 13.
+  - Objects sort only once all of them are loaded, because S3 itself returns them by name only.
+  - Object ownership, ACLs, object lock and replication are outside the Phase 1 list and not offered.
+  - Existing lifecycle rules are edited as JSON. The form creates prefix rules with common actions.
   - Node.js runs the server's TypeScript directly, so the server has no build step yet.
-- **Next action:** user reviews Phase 0B, then approves Phase 1.
+- **Next action:** user reviews Phase 1, then approves Phase 2 (IAM).
 
 ## Phase 0A: Foundation
 
@@ -68,28 +74,28 @@ Stop for review afterwards.
 
 ## Phase 1: S3
 
-- [ ] Bucket list.
-- [ ] Bucket creation.
-- [ ] Bucket detail.
-- [ ] Bucket deletion.
-- [ ] Object list.
-- [ ] Folder navigation.
-- [ ] Upload.
-- [ ] Download.
-- [ ] Pagination.
-- [ ] Object deletion.
-- [ ] Versioning.
-- [ ] Bucket policy.
-- [ ] CORS.
-- [ ] Lifecycle.
-- [ ] Encryption.
-- [ ] Block Public Access.
-- [ ] Empty bucket.
-- [ ] Tagging where supported.
-- [ ] CLI commands.
-- [ ] Integration tests.
-- [ ] Playwright workflows.
-- [ ] Performance report.
+- [x] Bucket list.
+- [x] Bucket creation.
+- [x] Bucket detail.
+- [x] Bucket deletion.
+- [x] Object list.
+- [x] Folder navigation.
+- [x] Upload.
+- [x] Download.
+- [x] Pagination.
+- [x] Object deletion.
+- [x] Versioning.
+- [x] Bucket policy.
+- [x] CORS.
+- [x] Lifecycle.
+- [x] Encryption.
+- [x] Block Public Access.
+- [x] Empty bucket.
+- [x] Tagging where supported.
+- [x] CLI commands.
+- [x] Integration tests.
+- [x] Playwright workflows.
+- [x] Performance report.
 
 Stop for review afterwards.
 
