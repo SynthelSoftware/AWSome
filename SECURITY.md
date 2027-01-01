@@ -13,3 +13,6 @@ in [the security decision record](docs/decisions/0002-local-security-model.md).
 `compose.yaml` gives the Floci container access to your Docker engine. This is a documented
 trade-off, not a vulnerability. Websites are kept away from the emulator by
 [a guard](docs/decisions/0004-emulator-guard.md); a way around it is a vulnerability.
+
+The latest self-audit, with what was and was not tested, is in
+[the security audit report](docs/SECURITY_AUDIT_REPORT.md).

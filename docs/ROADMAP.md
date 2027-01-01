@@ -7,7 +7,7 @@ Updated: 2027-01-01
 - **Approved phases:** 4 to 8, in order, with a report after each.
 - **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5, 6, 7 and 8.
 - **Next action:** none approved. Before a release: an independent security review.
-- **Failed tests:** none. 199 unit, 50 integration and 101 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 199 unit, 50 integration and 100 browser tests pass, and the smoke test passes. 1 browser test was skipped.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - All service pages follow the public AWS documentation. They have not been compared with the real
