@@ -18,13 +18,35 @@ function subscribe(listener: () => void) {
   };
 }
 
-function usePreference(key: string) {
+export function usePreference(key: string) {
   const value = useSyncExternalStore(subscribe, () => localStorage.getItem(key));
   const setValue = (next: string) => {
     localStorage.setItem(key, next);
     listeners.forEach((listener) => listener());
   };
   return [value, setValue] as const;
+}
+
+function useServiceIds(key: string) {
+  const [stored, setStored] = usePreference(key);
+  const ids = stored ? stored.split(',') : [];
+  return [ids, (next: string[]) => setStored(next.join(','))] as const;
+}
+
+export function useFavorites() {
+  const [ids, setIds] = useServiceIds('favorites');
+  const toggle = (id: string) =>
+    setIds(ids.includes(id) ? ids.filter((other) => other !== id) : [...ids, id]);
+  return [ids, toggle] as const;
+}
+
+/** Most recent first. */
+export function useRecentServices() {
+  const [ids, setIds] = useServiceIds('recent');
+  const visit = (id: string) => {
+    if (ids[0] !== id) setIds([id, ...ids.filter((other) => other !== id)].slice(0, 8));
+  };
+  return [ids, visit] as const;
 }
 
 /** The chosen region, or the server's AWS_REGION until the user chooses one. */

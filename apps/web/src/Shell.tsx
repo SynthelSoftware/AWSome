@@ -5,15 +5,22 @@ import Box from '@cloudscape-design/components/box';
 import BreadcrumbGroup from '@cloudscape-design/components/breadcrumb-group';
 import HelpPanel from '@cloudscape-design/components/help-panel';
 import SideNavigation from '@cloudscape-design/components/side-navigation';
+import SpaceBetween from '@cloudscape-design/components/space-between';
 import TopNavigation from '@cloudscape-design/components/top-navigation';
 import { useEffect, useRef, useState } from 'react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import { ConnectionAlert } from './Connection.tsx';
-import { useRegion, useTheme } from './preferences.ts';
+import { FlashMessages } from './flash.tsx';
+import { useRecentServices, useRegion, useTheme } from './preferences.ts';
+import { services, type PageHandle } from './services/index.ts';
 
 const pages = [
   { path: '/', label: 'Console Home' },
   { path: '/settings', label: 'Settings' },
+];
+const searchTargets = [
+  ...pages,
+  ...services.map(({ name, navigation }) => ({ path: navigation[0].href, label: name })),
 ];
 const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
@@ -22,7 +29,16 @@ export function Shell() {
   const { pathname } = useLocation();
   const [region, setRegion] = useRegion();
   const { isDark, setTheme } = useTheme();
-  const page = pages.find(({ path }) => path === pathname);
+  const [, visit] = useRecentServices();
+  const crumbs = useMatches().flatMap(({ pathname: path, handle }) =>
+    handle ? [{ path, ...(handle as PageHandle) }] : [],
+  );
+  const title = crumbs.at(-1)?.title;
+  const help = crumbs.findLast((crumb) => crumb.help)?.help;
+  const service = services.find(({ id }) => pathname.split('/')[1] === id);
+  const navigation = service
+    ? service.navigation
+    : pages.map(({ path, label }) => ({ href: path, text: label }));
 
   const follow = (event: CustomEvent<{ href?: string; external?: boolean }>) => {
     if (!event.detail.href || event.detail.external) return;
@@ -31,8 +47,13 @@ export function Shell() {
   };
 
   useEffect(() => {
-    document.title = page ? `${page.label} | ${identity.displayName}` : identity.displayName;
-  }, [page]);
+    document.title = title ? `${title} | ${identity.displayName}` : identity.displayName;
+  }, [title]);
+  useEffect(() => {
+    if (service) visit(service.id);
+    // Only a change of service counts as a visit.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [service]);
 
   return (
     <>
@@ -41,6 +62,17 @@ export function Shell() {
           identity={{ href: '/', title: identity.logoText, onFollow: follow }}
           search={<GlobalSearch />}
           utilities={[
+            {
+              type: 'menu-dropdown',
+              text: 'Services',
+              items: services.map(({ id, name, description, navigation: [start] }) => ({
+                id,
+                text: name,
+                secondaryText: description,
+                href: start.href,
+              })),
+              onItemFollow: follow,
+            },
             {
               type: 'button',
               text: isDark ? 'Light mode' : 'Dark mode',
@@ -71,7 +103,7 @@ export function Shell() {
               type: 'menu-dropdown',
               iconName: 'user-profile',
               text: 'Local',
-              ariaLabel: 'Account menu',
+              ariaLabel: 'Local account menu',
               title: 'Local emulator',
               description: 'No sign-in. Nothing here connects to a real AWS account.',
               items: [{ id: 'settings', text: 'Settings', href: '/settings' }],
@@ -102,10 +134,16 @@ export function Shell() {
         }}
         navigation={
           <SideNavigation
-            header={{ href: '/', text: identity.displayName }}
-            activeHref={pathname}
+            header={{
+              href: service?.navigation[0].href ?? '/',
+              text: service?.name ?? identity.displayName,
+            }}
+            activeHref={
+              navigation.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
+                ?.href ?? pathname
+            }
             onFollow={follow}
-            items={pages.map(({ path, label }) => ({ type: 'link', text: label, href: path }))}
+            items={navigation.map((item) => ({ type: 'link', ...item }))}
           />
         }
         breadcrumbs={
@@ -114,31 +152,39 @@ export function Shell() {
             onFollow={follow}
             items={[
               { text: identity.displayName, href: '/' },
-              { text: page?.label ?? 'Page not found', href: pathname },
+              ...crumbs.map(({ title: text, path: href }) => ({ text, href })),
             ]}
           />
         }
-        notifications={<ConnectionAlert />}
+        notifications={
+          <SpaceBetween size="xs">
+            <ConnectionAlert />
+            <FlashMessages />
+          </SpaceBetween>
+        }
         tools={
-          <HelpPanel header={<h2>Connecting to an emulator</h2>}>
-            <p>
-              Your browser talks only to a local server, and that server talks to the emulator. Real
-              AWS endpoints are always refused.
-            </p>
-            <h3>Start Floci</h3>
-            <p>
-              Run <Box variant="code">docker compose up -d</Box> in the project folder.
-            </p>
-            <h3>Use another address</h3>
-            <p>
-              Set <Box variant="code">AWS_ENDPOINT_URL</Box>. Hosts that are not loopback also need
-              the <Box variant="code">--allow-endpoint</Box> flag.
-            </p>
-          </HelpPanel>
+          help ?? (
+            <HelpPanel header={<h2>Connecting to an emulator</h2>}>
+              <p>
+                Your browser talks only to a local server, and that server talks to the emulator.
+                Real AWS endpoints are always refused.
+              </p>
+              <h3>Start Floci</h3>
+              <p>
+                Run <Box variant="code">docker compose up -d</Box> in the project folder.
+              </p>
+              <h3>Use another address</h3>
+              <p>
+                Set <Box variant="code">AWS_ENDPOINT_URL</Box>. Hosts that are not loopback also
+                need the <Box variant="code">--allow-endpoint</Box> flag.
+              </p>
+            </HelpPanel>
+          )
         }
         content={<Outlet />}
       />
-      <footer id="footer">
+      {/* Matches the Cloudscape page background, which does not reach below the app layout. */}
+      <footer id="footer" style={{ backgroundColor: isDark ? '#161d26' : '#ffffff' }}>
         <Box padding={{ horizontal: 'l', vertical: 's' }} color="text-body-secondary">
           Unofficial. Not affiliated with Amazon Web Services.
         </Box>
@@ -170,14 +216,15 @@ function GlobalSearch() {
       onChange={({ detail }) => setValue(detail.value)}
       onSelect={({ detail }) => {
         const query = detail.value.trim().toLowerCase();
-        const match = query && pages.find(({ label }) => label.toLowerCase().includes(query));
+        const match =
+          query && searchTargets.find(({ label }) => label.toLowerCase().includes(query));
         if (!match) return;
         setValue('');
         void navigate(match.path);
       }}
-      options={pages.map(({ label }) => ({ value: label }))}
+      options={searchTargets.map(({ label }) => ({ value: label }))}
       ariaLabel={`Search (${isMac ? 'Command' : 'Control'}+K)`}
-      placeholder={`Search pages  [${isMac ? '⌘' : 'Ctrl+'}K]`}
+      placeholder={`Search services and pages  [${isMac ? '⌘' : 'Ctrl+'}K]`}
       enteredTextLabel={(text) => `Search for "${text}"`}
       empty="No matches"
     />

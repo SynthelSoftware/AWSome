@@ -7,6 +7,7 @@ import { createBrowserRouter } from 'react-router';
 import { RouterProvider } from 'react-router/dom';
 import { Home } from './pages/Home.tsx';
 import { NotFound, PageError } from './pages/errors.tsx';
+import { services } from './services/index.ts';
 import { Shell } from './Shell.tsx';
 import { applyBrand } from './theme.ts';
 
@@ -22,12 +23,18 @@ const router = createBrowserRouter([
       {
         errorElement: <PageError />,
         children: [
-          { index: true, element: <Home /> },
+          { index: true, element: <Home />, handle: { title: 'Console Home' } },
           {
             path: 'settings',
+            handle: { title: 'Settings' },
             lazy: async () => ({ Component: (await import('./pages/Settings.tsx')).Settings }),
           },
-          { path: '*', element: <NotFound /> },
+          ...services.map(({ id, name, routes }) => ({
+            path: id,
+            handle: { title: name },
+            children: routes,
+          })),
+          { path: '*', element: <NotFound />, handle: { title: 'Page not found' } },
         ],
       },
     ],

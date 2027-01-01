@@ -9,6 +9,7 @@
   },
   "dependencies": {
     "@awsome/shared": "0.0.0",
+    "@cloudscape-design/collection-hooks": "^1.0.114",
     "@cloudscape-design/components": "^3.0.1443",
     "@cloudscape-design/global-styles": "^1.0.73",
     "@tanstack/react-query": "^5.109.0",

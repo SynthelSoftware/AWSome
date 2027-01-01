@@ -1,18 +1,25 @@
 import { identity } from '@awsome/shared';
 import Box from '@cloudscape-design/components/box';
+import Button from '@cloudscape-design/components/button';
+import ColumnLayout from '@cloudscape-design/components/column-layout';
 import Container from '@cloudscape-design/components/container';
 import ContentLayout from '@cloudscape-design/components/content-layout';
 import Header from '@cloudscape-design/components/header';
 import KeyValuePairs from '@cloudscape-design/components/key-value-pairs';
+import Link from '@cloudscape-design/components/link';
 import SpaceBetween from '@cloudscape-design/components/space-between';
+import { useNavigate } from 'react-router';
 import { useConnectionStatus, useSystemConfig } from '../api.ts';
 import { ConnectionIndicator } from '../Connection.tsx';
-import { useRegion } from '../preferences.ts';
+import { useFavorites, useRecentServices, useRegion } from '../preferences.ts';
+import { services } from '../services/index.ts';
 
 export function Home() {
   const config = useSystemConfig();
   const { data, isError } = useConnectionStatus();
   const [region] = useRegion();
+  const [favorites, toggleFavorite] = useFavorites();
+  const [recent] = useRecentServices();
   const connected = !isError && data?.state === 'connected' ? data : undefined;
 
   return (
@@ -39,15 +46,58 @@ export function Home() {
             ]}
           />
         </Container>
-        <Container header={<Header variant="h2">Services</Header>}>
-          <Box textAlign="center" color="inherit" padding="l">
-            <b>No services available yet</b>
-            <Box variant="p" color="inherit">
-              This version only connects to the emulator. S3 is the first service planned.
-            </Box>
-          </Box>
+        <ColumnLayout columns={2}>
+          <Container header={<Header variant="h2">Recently visited</Header>}>
+            <ServiceLinks ids={recent} empty="Services you open will appear here." />
+          </Container>
+          <Container header={<Header variant="h2">Favorites</Header>}>
+            <ServiceLinks ids={favorites} empty="Use the star next to a service to add it here." />
+          </Container>
+        </ColumnLayout>
+        <Container header={<Header variant="h2">All services</Header>}>
+          <SpaceBetween size="s">
+            {services.map(({ id, name, description }) => {
+              const favorite = favorites.includes(id);
+              return (
+                <SpaceBetween key={id} direction="horizontal" size="xs" alignItems="center">
+                  <Button
+                    variant="icon"
+                    iconName={favorite ? 'star-filled' : 'star'}
+                    ariaLabel={
+                      favorite ? `Remove ${name} from favorites` : `Add ${name} to favorites`
+                    }
+                    onClick={() => toggleFavorite(id)}
+                  />
+                  <ServiceLinks ids={[id]} empty="" />
+                  <Box color="text-body-secondary">{description}</Box>
+                </SpaceBetween>
+              );
+            })}
+          </SpaceBetween>
         </Container>
       </SpaceBetween>
     </ContentLayout>
+  );
+}
+
+function ServiceLinks({ ids, empty }: { ids: string[]; empty: string }) {
+  const navigate = useNavigate();
+  const known = ids.flatMap((id) => services.filter((service) => service.id === id));
+  if (!known.length) return <Box color="text-body-secondary">{empty}</Box>;
+  return (
+    <SpaceBetween size="xs">
+      {known.map(({ id, name, navigation: [start] }) => (
+        <Link
+          key={id}
+          href={start.href}
+          onFollow={(event) => {
+            event.preventDefault();
+            void navigate(start.href);
+          }}
+        >
+          {name}
+        </Link>
+      ))}
+    </SpaceBetween>
   );
 }

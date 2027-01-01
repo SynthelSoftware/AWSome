@@ -1,13 +1,49 @@
-import type { ApiErrorBody, ConnectionStatus, SystemConfig } from '@awsome/shared';
+import {
+  regionHeader,
+  type ApiError,
+  type ApiErrorBody,
+  type ConnectionStatus,
+  type SystemConfig,
+} from '@awsome/shared';
 import { useQuery } from '@tanstack/react-query';
 
-async function getJson<T>(path: string, signal: AbortSignal): Promise<T> {
-  const response = await fetch(path, { signal });
+/** A failed call. `details` is absent when the local server itself gave no proper answer. */
+export class ApiFailure extends Error {
+  readonly details: ApiError | undefined;
+  constructor(message: string, details?: ApiError) {
+    super(message);
+    this.details = details;
+  }
+}
+
+async function requestJson<T>(path: string, init: RequestInit): Promise<T> {
+  const response = await fetch(path, init);
   if (!response.ok) {
     const body = (await response.json().catch(() => undefined)) as ApiErrorBody | undefined;
-    throw new Error(body?.error.message ?? `The local server answered HTTP ${response.status}.`);
+    throw new ApiFailure(
+      body?.error.message ?? `The local server answered HTTP ${response.status}.`,
+      body?.error,
+    );
   }
   return (await response.json()) as T;
+}
+
+const getJson = <T>(path: string, signal: AbortSignal) => requestJson<T>(path, { signal });
+
+/** Runs one registered AWS operation in a region. */
+export function callAws<T>(
+  service: string,
+  operation: string,
+  region: string,
+  input: object,
+  signal?: AbortSignal,
+): Promise<T> {
+  return requestJson<T>(`/api/${service}/${operation}`, {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', [regionHeader]: region },
+    body: JSON.stringify(input),
+    ...(signal && { signal }),
+  });
 }
 
 export function useSystemConfig() {
