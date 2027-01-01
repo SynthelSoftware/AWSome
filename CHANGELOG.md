@@ -5,5 +5,7 @@
 - Console shell with region selector, search, themes and live emulator status.
 - S3: buckets, objects, folders, streaming uploads and downloads, versions, tags, encryption,
   public access, policies, CORS and lifecycle rules, with AWS CLI equivalents.
+- IAM: users, groups, roles, managed and inline policies, policy versions, trust policies, access keys
+  and tags, with a check that explains mistakes in policies.
 - Services menu, favorites and recently visited services.
 - Capability report, `npm run doctor` and single-process production mode.

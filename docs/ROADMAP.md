@@ -4,16 +4,18 @@
 
 Updated: 2027-01-01
 
-- **Approved phase:** 1 (S3), built and awaiting review. Phase 2 is not approved.
-- **Completed:** Phases 0A, 0B and 1, except the code of conduct.
+- **Approved phase:** 2 (IAM), built and awaiting review. Phase 3 is not approved.
+- **Completed:** Phases 0A, 0B, 1 and 2, except the code of conduct.
 - **In progress:** nothing.
-- **Failed tests:** none. 90 unit, 14 integration and 29 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 111 unit, 22 integration and 44 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - CI has never run because nothing is pushed, so Windows and Linux are untested.
-  - The S3 pages follow the public AWS documentation. They have not been compared with the real console.
+  - The S3 and IAM pages follow the public AWS documentation. They have not been compared with the
+    real console.
   - CLI commands: names and options match the AWS CLI reference, and Bash quoting is tested, but they
     have not been run with the AWS CLI.
+  - Floci can enforce IAM policies, but only when told to. That mode is not tested.
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
   - Cloudscape makes the first load large: about 365 kB of JS and 223 kB of CSS, gzipped.
@@ -29,8 +31,12 @@ Updated: 2027-01-01
   - Objects sort only once all of them are loaded, because S3 itself returns them by name only.
   - Object ownership, ACLs, object lock and replication are outside the Phase 1 list and not offered.
   - Existing lifecycle rules are edited as JSON. The form creates prefix rules with common actions.
+  - Deleting in IAM first removes what is in the way, as the AWS console does. The dialog lists every step.
+  - Not in the Phase 2 list and not offered: console passwords, MFA, permissions boundaries, instance
+    profiles, identity providers and renaming users.
+  - Users and roles get their permissions after creation, not in a wizard.
   - Node.js runs the server's TypeScript directly, so the server has no build step yet.
-- **Next action:** user reviews Phase 1, then approves Phase 2 (IAM).
+- **Next action:** user reviews Phase 2, then decides about the first public release and Phase 3 (VPC).
 
 ## Phase 0A: Foundation
 
@@ -101,18 +107,18 @@ Stop for review afterwards.
 
 ## Phase 2: IAM
 
-- [ ] Users.
-- [ ] Groups.
-- [ ] Roles.
-- [ ] Policies.
-- [ ] Access keys.
-- [ ] Trust policies.
-- [ ] JSON editor.
-- [ ] Policy validation.
-- [ ] Tags.
-- [ ] Integration tests.
-- [ ] Playwright workflows.
-- [ ] Performance report.
+- [x] Users.
+- [x] Groups.
+- [x] Roles.
+- [x] Policies.
+- [x] Access keys.
+- [x] Trust policies.
+- [x] JSON editor.
+- [x] Policy validation.
+- [x] Tags.
+- [x] Integration tests.
+- [x] Playwright workflows.
+- [x] Performance report.
 
 Stop for review afterwards.
 
