@@ -4,7 +4,7 @@ export const identity = {
   packageName: '@synthelsoftware/awsome',
   logoText: 'AWSome',
   tagline: 'An unofficial local console for AWS emulators.',
-  version: '0.1.0',
+  version: '0.2.0',
   repositoryUrl: 'https://github.com/SynthelSoftware/AWSome',
   /** Gets the usage data. The key may be public. */
   posthog: {

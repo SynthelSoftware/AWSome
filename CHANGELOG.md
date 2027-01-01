@@ -6,9 +6,12 @@ All notable changes are listed here. The format is based on
 
 ## [Unreleased]
 
+## [0.2.0] - 2027-01-02
+
 ### Added
 
-- Anonymous usage data, which can be turned off. See [docs/TELEMETRY.md](docs/TELEMETRY.md).
+- AWSome now shares anonymous usage data with Synthel. It is on by default, you are told at the first start,
+  and you can turn it off there or with `DO_NOT_TRACK=1`. See [docs/TELEMETRY.md](docs/TELEMETRY.md).
 
 ## [0.1.0] - 2027-01-01
 
