@@ -16,6 +16,7 @@
 - DynamoDB, SQS and SNS: tables and items, queues and messages, topics and subscriptions.
 - RDS, API Gateway and CloudFormation: databases and snapshots, REST and HTTP APIs, and stacks.
 - Updates of AWSome and Floci from the account menu, shown only when there are some.
+- All 34 standard AWS Regions, with the local time of each.
 - Services menu, favorites and recently visited services.
 - Security: websites can no longer reach the emulator, links to function code cannot lead to another
   server, and hidden CloudFormation values stay out of CLI commands. Run `docker compose up -d` once.

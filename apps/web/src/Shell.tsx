@@ -15,6 +15,7 @@ import { useAvailableUpdates } from './api.ts';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
 import { ConnectionAlert } from './Connection.tsx';
 import { FlashMessages } from './flash.tsx';
+import { localTime } from './format.ts';
 import { DetailsPanel, PanelContext, type Panel } from './panel.tsx';
 import { usePreference, useRecentServices, useRegion, useTheme } from './preferences.ts';
 import { services, type NavigationItem, type PageHandle } from './services/index.ts';
@@ -31,10 +32,21 @@ const searchTargets = [
 ];
 const isMac = /Mac|iPhone|iPad/.test(navigator.userAgent);
 
+/** The current time, renewed when the minute changes. */
+function useMinute() {
+  const [now, setNow] = useState(() => new Date());
+  useEffect(() => {
+    const timer = setTimeout(() => setNow(new Date()), 60_000 - (Date.now() % 60_000));
+    return () => clearTimeout(timer);
+  }, [now]);
+  return now;
+}
+
 export function Shell() {
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [region, setRegion] = useRegion();
+  const now = useMinute();
   const { isDark, setTheme } = useTheme();
   const [, visit] = useRecentServices();
   const [userName, setUserName] = usePreference('userName');
@@ -99,11 +111,11 @@ export function Shell() {
                 title: `${service.name} is global`,
                 description: 'Your choice here applies to the other services.',
               }),
-              items: regions.map(({ id, name }) => ({
+              items: regions.map(({ id, name, timeZone }) => ({
                 itemType: 'checkbox' as const,
                 id,
                 text: name,
-                secondaryText: id,
+                secondaryText: `${id}, ${localTime(timeZone, now)}`,
                 checked: id === region,
               })),
               onItemClick: ({ detail }) => setRegion(detail.id),

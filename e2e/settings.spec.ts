@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { callS3, expectAccessible, row, test, writeCode } from './fixtures.ts';
+import { button, callS3, expectAccessible, row, test, writeCode } from './fixtures.ts';
 
 const save = (page: Page) => page.getByRole('button', { name: 'Save changes' }).click();
 
@@ -121,4 +121,20 @@ test('creates lifecycle rules without losing existing ones', async ({ page, buck
   await page.getByRole('button', { name: 'Delete', exact: true }).click();
   await page.getByRole('button', { name: 'Delete lifecycle rules' }).click();
   await expect(page.getByText('No lifecycle rules.')).toBeVisible();
+});
+
+test('offers every region with its local time', async ({ page }) => {
+  await page.clock.install({ time: new Date('2027-01-01T12:00:30Z') });
+  await page.goto('/');
+  await button(page, 'Region: us-east-1').click();
+  const regions = page.getByRole('menuitemcheckbox');
+  await expect(regions).toHaveCount(34);
+  await expect(regions.filter({ hasText: 'N. Virginia' })).toContainText('us-east-1, 7:00 AM EST');
+  await expect(regions.filter({ hasText: 'Mumbai' })).toContainText('ap-south-1, 5:30 PM GMT+5:30');
+  await expectAccessible(page);
+  await page.clock.runFor(31_000);
+  await expect(regions.filter({ hasText: 'N. Virginia' })).toContainText('7:01 AM');
+  // The last one must be reachable in the long list.
+  await regions.filter({ hasText: 'São Paulo' }).click();
+  await expect(button(page, 'Region: sa-east-1')).toBeVisible();
 });
