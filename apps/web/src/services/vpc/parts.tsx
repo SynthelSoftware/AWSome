@@ -1,12 +1,9 @@
 import { ec2Tags, type Ec2ResourceType, type Tag } from '@awsome/shared';
-import Button from '@cloudscape-design/components/button';
 import FormField from '@cloudscape-design/components/form-field';
 import Input from '@cloudscape-design/components/input';
 import RadioGroup from '@cloudscape-design/components/radio-group';
 import Select from '@cloudscape-design/components/select';
-import SpaceBetween from '@cloudscape-design/components/space-between';
 import { useState, type ReactNode } from 'react';
-import { useNavigate } from 'react-router';
 import { CommandForm, type CommandFormProps } from '../../CommandForm.tsx';
 import { ConfirmAction, type ConfirmProps } from '../../ConfirmAction.tsx';
 import { DeleteButton } from '../../DeleteButton.tsx';
@@ -133,54 +130,7 @@ export function useNameAndTags<Type extends Ec2ResourceType>(type: Type) {
   };
 }
 
-interface TextProps {
-  title: string;
-  value: string;
-  onChange: (value: string) => void;
-  placeholder?: string;
-  description?: ReactNode;
-  constraint?: string;
-  error?: string | undefined;
-  number?: boolean;
-}
-export const TextField = (props: TextProps) => (
-  <FormField
-    label={props.title}
-    description={props.description}
-    constraintText={props.constraint}
-    errorText={props.error}
-  >
-    <Input
-      value={props.value}
-      onChange={({ detail }) => props.onChange(detail.value.trimStart())}
-      placeholder={props.placeholder ?? ''}
-      autoComplete={false}
-      spellcheck={false}
-      {...(props.number && { type: 'number' as const })}
-    />
-  </FormField>
-);
-
-export function LinkButton({
-  href,
-  primary = false,
-  children,
-}: {
-  href: string;
-  primary?: boolean;
-  children: string;
-}) {
-  const navigate = useNavigate();
-  return (
-    <Button variant={primary ? 'primary' : 'normal'} onClick={() => void navigate(href)}>
-      {children}
-    </Button>
-  );
-}
-
-export const Stack = ({ children }: { children: ReactNode }) => (
-  <SpaceBetween size="l">{children}</SpaceBetween>
-);
+export { LinkButton, Stack, TextField } from '../../fields.tsx';
 
 interface TenancyProps {
   value: 'default' | 'dedicated';

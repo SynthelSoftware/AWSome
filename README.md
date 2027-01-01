@@ -23,12 +23,14 @@ AWSome is an open-source web console for AWS emulators. It runs on your own mach
 
 ## What you can do
 
-| Service | In the console                                                                                                                                        |
-| ------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
-| **S3**  | Browse buckets and folders, upload and download files, restore versions, and edit tags, encryption, public access, policies, CORS and lifecycle rules |
-| **IAM** | Manage users, groups, roles, access keys and policies, with a check that explains mistakes in a policy                                                |
-| **VPC** | Build subnets, route tables, gateways, security groups and network ACLs, and see how they connect in a resource map                                   |
-| **EC2** | Launch, stop, resize and terminate instances, and manage images, volumes, snapshots and key pairs                                                     |
+| Service                    | In the console                                                                                                                                        |
+| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------- |
+| **S3**                     | Browse buckets and folders, upload and download files, restore versions, and edit tags, encryption, public access, policies, CORS and lifecycle rules |
+| **IAM**                    | Manage users, groups, roles, access keys and policies, with a check that explains mistakes in a policy                                                |
+| **VPC**                    | Build subnets, route tables, gateways, security groups and network ACLs, and see how they connect in a resource map                                   |
+| **EC2**                    | Launch, stop, resize and terminate instances, and manage images, volumes, snapshots and key pairs                                                     |
+| **Elastic Load Balancing** | Create Application Load Balancers with listeners, rules and target groups, and open them in your browser                                              |
+| **Auto Scaling**           | Keep a number of instances running from versioned launch templates                                                                                    |
 
 Load balancing, Auto Scaling, Lambda, CloudWatch, DynamoDB, SQS, SNS, RDS,
 API Gateway and CloudFormation are next on the [roadmap](docs/ROADMAP.md).

@@ -15,6 +15,8 @@ const InstanceId = id('i', 'an instance');
 const VolumeId = id('vol', 'a volume');
 const SnapshotId = id('snap', 'a snapshot');
 const KeyPairId = id('key', 'a key pair');
+/** For the services whose requests also name EC2 resources. */
+export const ec2Ids = { VpcId, SubnetId, GroupId, InstanceId };
 /** The emulator's own images have readable IDs, such as ami-alpine. */
 const ImageId = z.string().regex(/^ami-[a-z0-9-]{1,64}$/, 'Choose an AMI.');
 const AssociationId = z.string().regex(/^(rtb|acl)assoc-[0-9a-f]{8,17}$/, 'Unknown association.');
@@ -59,6 +61,7 @@ const filters = z
   .optional();
 const InstanceIds = z.array(InstanceId).min(1, 'Choose an instance.').max(100);
 /** Floci accepts types that do not exist, so the console offers only those it lists. */
+const LaunchTemplateId = id('lt', 'a launch template');
 const InstanceType = z.string().regex(/^[a-z0-9-]+\.[a-z0-9-]+$/, 'Choose an instance type.');
 const KeyName = z
   .string()
@@ -219,7 +222,49 @@ const aclEntry = z
 
 const flag = z.strictObject({ Value: z.boolean() });
 
+/** What a launch template holds. Everything is optional, but without an image nothing launches. */
+const LaunchTemplateData = z.strictObject({
+  ImageId,
+  InstanceType,
+  KeyName: z.string().min(1).max(255).optional(),
+  SecurityGroupIds: z.array(GroupId).max(5, 'At most 5 security groups.').optional(),
+  UserData: z.base64().max(21_848, 'The user data must be at most 16 KB.').optional(),
+});
+const VersionDescription = z
+  .string()
+  .max(255, 'The description must be at most 255 characters.')
+  .optional();
+
 export const ec2Inputs = {
+  DescribeLaunchTemplates: z.strictObject({
+    LaunchTemplateIds: z.array(LaunchTemplateId).optional(),
+    NextToken: z.string().min(1).optional(),
+  }),
+  DescribeLaunchTemplateVersions: z.strictObject({
+    LaunchTemplateId,
+    NextToken: z.string().min(1).optional(),
+  }),
+  CreateLaunchTemplate: z.strictObject({
+    LaunchTemplateName: z
+      .string()
+      .regex(
+        /^[a-zA-Z0-9().\-/_]{3,128}$/,
+        'The name needs 3 to 128 letters, numbers and these characters: ( ) . - / _',
+      ),
+    VersionDescription,
+    LaunchTemplateData,
+  }),
+  CreateLaunchTemplateVersion: z.strictObject({
+    LaunchTemplateId,
+    VersionDescription,
+    LaunchTemplateData,
+  }),
+  ModifyLaunchTemplate: z.strictObject({
+    LaunchTemplateId,
+    DefaultVersion: z.string().regex(/^[1-9]\d*$/, 'Choose a version.'),
+  }),
+  DeleteLaunchTemplate: z.strictObject({ LaunchTemplateId }),
+
   DescribeAvailabilityZones: z.strictObject({}),
   DescribeVpcs: list,
   DescribeVpcAttribute: z.strictObject({
@@ -703,11 +748,35 @@ export interface Snapshot {
   Tags?: Tag[];
 }
 
+export interface LaunchTemplate {
+  LaunchTemplateId: string;
+  LaunchTemplateName: string;
+  CreateTime?: string;
+  DefaultVersionNumber: number;
+  LatestVersionNumber: number;
+}
+export interface LaunchTemplateVersion {
+  VersionNumber: number;
+  VersionDescription?: string;
+  DefaultVersion: boolean;
+  CreateTime?: string;
+  LaunchTemplateData: {
+    ImageId?: string;
+    InstanceType?: string;
+    KeyName?: string;
+    SecurityGroupIds?: string[];
+    UserData?: string;
+  };
+}
+
 interface Paged {
   NextToken?: string;
 }
 /** The parts of each answer the console uses. Dates are ISO strings, as they arrive over JSON. */
 export interface Ec2Outputs {
+  DescribeLaunchTemplates: Paged & { LaunchTemplates?: LaunchTemplate[] };
+  DescribeLaunchTemplateVersions: Paged & { LaunchTemplateVersions?: LaunchTemplateVersion[] };
+  CreateLaunchTemplate: { LaunchTemplate: LaunchTemplate };
   DescribeAvailabilityZones: Paged & { AvailabilityZones?: { ZoneName: string; State: string }[] };
   DescribeVpcs: Paged & { Vpcs?: Vpc[] };
   DescribeVpcAttribute: {

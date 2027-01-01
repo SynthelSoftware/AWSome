@@ -3,9 +3,8 @@ import { directOperations } from '../../direct.ts';
 
 type Module = typeof import('@aws-sdk/client-ec2');
 /** The SDK takes only the instance types it knows. The emulator has its own list. */
-type Sdk = Omit<Module, 'RunInstancesCommand'> & {
-  RunInstancesCommand: new (input: object) => object;
-};
+type Loose = `${'RunInstances' | 'CreateLaunchTemplate' | 'CreateLaunchTemplateVersion'}Command`;
+type Sdk = Omit<Module, Loose> & Record<Loose, new (input: object) => object>;
 
 export const ec2Operations = directOperations({
   inputs: ec2Inputs,

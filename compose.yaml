@@ -3,6 +3,8 @@ services:
     image: floci/floci:2.8.0
     ports:
       - '127.0.0.1:4566:4566'
+      # Listeners of load balancers. Change the left side if another program uses these.
+      - '127.0.0.1:8080-8089:8080-8089'
     environment:
       FLOCI_STORAGE_MODE: hybrid
       # FLOCI_RUN_AS_ROOT: "true"  # if Docker socket access is denied

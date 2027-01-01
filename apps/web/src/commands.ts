@@ -23,11 +23,18 @@ export interface Runner {
   inputs: Record<string, z.ZodType>;
 }
 
+/** Puts what the command before answered, such as a new ID, into the next request. */
+export type Fill = (input: object, answer: unknown) => object;
+
 /** Runs changes one at a time and stops at the first failure. Gives the answer to the last one. */
-export async function runCommands({ service, region }: Runner, commands: Command[]) {
+export async function runCommands(
+  { service, region }: Runner,
+  commands: Command[],
+  fill: Fill = (input) => input,
+) {
   let result: unknown;
   for (const { operation, input } of commands) {
-    result = await callAws(service, operation, region, input);
+    result = await callAws(service, operation, region, fill(input, result));
   }
   return result;
 }

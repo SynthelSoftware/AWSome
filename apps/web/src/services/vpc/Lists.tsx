@@ -1,9 +1,7 @@
 import type { Ec2Outputs, Route } from '@awsome/shared';
-import StatusIndicator, {
-  type StatusIndicatorProps,
-} from '@cloudscape-design/components/status-indicator';
 import type { ReactNode } from 'react';
 import { formatDate } from '../../format.ts';
+import { State } from '../../State.tsx';
 import { ResourceTable, type Column } from '../../ResourceTable.tsx';
 import { ResourceActions } from './actions.tsx';
 import {
@@ -23,29 +21,7 @@ interface ListProps {
   vpcId?: string;
 }
 
-const states: Record<string, StatusIndicatorProps.Type> = {
-  available: 'success',
-  running: 'success',
-  'in-use': 'success',
-  completed: 'success',
-  ok: 'success',
-  creating: 'in-progress',
-  stopping: 'in-progress',
-  'shutting-down': 'in-progress',
-  stopped: 'stopped',
-  terminated: 'stopped',
-  active: 'success',
-  pending: 'in-progress',
-  deleting: 'in-progress',
-  deleted: 'stopped',
-  failed: 'error',
-  blackhole: 'error',
-};
-export const State = ({ children }: { children: string }) => (
-  <StatusIndicator type={states[children] ?? 'info'}>
-    {children[0]!.toUpperCase() + children.slice(1)}
-  </StatusIndicator>
-);
+export { State };
 
 /** The name, the ID as a link, this kind's own columns, and the VPC unless it is already known. */
 function columnsFor<K extends Kind>(

@@ -1,15 +1,18 @@
 import { expect, type Page } from '@playwright/test';
-import { button, callEc2, choose, confirm, expectAccessible, row, tab, test } from './fixtures.ts';
+import {
+  button,
+  callEc2,
+  choose,
+  confirm,
+  expectAccessible,
+  menu,
+  pick,
+  row,
+  tab,
+  test,
+} from './fixtures.ts';
 
 const submit = (page: Page, name: string) => button(page, name).click();
-async function menu(page: Page, name: string, item: string) {
-  await button(page, name).first().click();
-  await page.getByRole('menuitem', { name: item, exact: true }).click();
-}
-async function pick(page: Page, label: string | RegExp, option: string | RegExp) {
-  await page.getByRole('button', { name: label }).click();
-  await page.getByRole('option', { name: option }).click();
-}
 const state = (page: Page, text: string) =>
   expect(page.getByText(text, { exact: true }).first()).toBeVisible({ timeout: 45_000 });
 const tags = (type: string, Value: string) =>

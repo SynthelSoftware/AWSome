@@ -1,17 +1,27 @@
 import type { ReactNode } from 'react';
 import type { Params, RouteObject } from 'react-router';
+import { autoscaling } from './autoscaling/index.tsx';
 import { ec2 } from './ec2/index.tsx';
+import { elb } from './elb/index.tsx';
 import { iam } from './iam/index.tsx';
 import { s3 } from './s3/index.tsx';
 import { vpc } from './vpc/index.tsx';
 
+export interface NavigationItem {
+  text: string;
+  href: string;
+  /** The heading it is listed under. */
+  section?: string;
+}
 export interface ServiceDefinition {
   /** Also the first part of every page address in the service. */
   id: string;
   name: string;
   description: string;
   /** Side navigation. The first entry is the service's start page. */
-  navigation: [{ text: string; href: string }, ...{ text: string; href: string }[]];
+  navigation: [NavigationItem, ...NavigationItem[]];
+  /** The ID of the service whose side navigation it shares. */
+  partOf?: string;
   /** The service is the same in every Region, so the Region selector does not apply. */
   global?: boolean;
   routes: RouteObject[];
@@ -23,5 +33,5 @@ export interface PageHandle {
   help?: ReactNode;
 }
 
-/** Register a new service here. Keep its pages lazy. */
-export const services: ServiceDefinition[] = [s3, iam, vpc, ec2];
+/** Register a new service here, in the order of the names. Keep its pages lazy. */
+export const services: ServiceDefinition[] = [autoscaling, ec2, elb, iam, s3, vpc];

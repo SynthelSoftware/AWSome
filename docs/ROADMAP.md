@@ -5,9 +5,10 @@
 Updated: 2027-01-01
 
 - **Approved phases:** 4 to 8, in order, with a report after each.
-- **Completed:** Phases 0A, 0B, 1, 2, 3 and 4.
-- **Next action:** Phase 5, Elastic Load Balancing and Auto Scaling.
-- **Failed tests:** none. 138 unit, 31 integration and 73 browser tests pass, and the smoke test passes.
+- **Completed:** Phases 0A, 0B, 1, 2, 3, 4 and 5.
+- **Next action:** Phase 6, Lambda and CloudWatch. The owner approved all remaining phases on
+  2027-01-01, without a stop after each.
+- **Failed tests:** none. 158 unit, 33 integration and 78 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
@@ -18,12 +19,13 @@ Updated: 2027-01-01
   - NAT gateway states other than available: Floci creates and deletes them at once.
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
-  - Cloudscape makes the first load large: about 431 kB of JS and 223 kB of CSS, gzipped.
+  - Cloudscape makes the first load large: about 435 kB of JS and 223 kB of CSS, gzipped.
   - The EC2 SDK client is large. It loads on first use: the idle server needs about 131 MB, and 196 MB
     once EC2 or VPC was opened.
   - Floci runs as a non-root user and may be denied the Docker socket. S3 does not need the socket;
     Docker-backed services such as EC2, Lambda and RDS do.
-  - `compose.yaml` publishes only port 4566. RDS endpoints (7001-7099) need more ports in Phase 8.
+  - `compose.yaml` publishes ports 4566 and 8080 to 8089. RDS endpoints (7001-7099) need more ports in
+    Phase 8.
 - **Decisions:**
   - Public home is the company GitHub organization, https://github.com/SynthelSoftware (decided
     2027-01-01). Finished, tested work is pushed to `main`. Releases and npm need separate approval.
@@ -50,7 +52,6 @@ Updated: 2027-01-01
   - In Floci, rebooting a stopped EC2 instance keeps it from starting again. Offer Reboot only for
     running instances. Floci also accepts instance types that do not exist.
   - Node.js runs the server's TypeScript directly, so the server has no build step yet.
-- **Next action:** finish the console parity list below, then build the EC2 pages.
 
 ## Phase 0A: Foundation
 
@@ -200,15 +201,20 @@ Scaling, S3, EBS, RDS, DynamoDB, Lambda, API Gateway, SQS, SNS, CloudWatch and C
 
 ## Phase 5: Elastic Load Balancing and Auto Scaling
 
-- [ ] Load balancers.
-- [ ] Listeners and rules.
-- [ ] Target groups and their health.
-- [ ] Launch templates.
-- [ ] Auto Scaling groups.
-- [ ] Scaling policies and activity.
-- [ ] Integration tests, Playwright workflows and performance report.
+- [x] Load balancers.
+- [x] Listeners and rules.
+- [x] Target groups and their health.
+- [x] Launch templates.
+- [x] Auto Scaling groups.
+- [x] Scaling policies and activity.
+- [x] Integration tests, Playwright workflows and performance report.
 
-Report afterwards.
+`compose.yaml` publishes ports 8080 to 8089 for listeners. A test opened a page that an Auto Scaling
+instance served through a load balancer on this computer.
+
+Not offered: Network and Gateway Load Balancers, HTTPS listeners (they need certificates), IP and
+Lambda targets, rules by source IP address (wrong in Floci), step and scheduled scaling, mixed
+instance types and notifications.
 
 ## Phase 6: Lambda and CloudWatch
 

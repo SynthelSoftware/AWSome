@@ -2,9 +2,11 @@ import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import {
   regionHeader,
+  type AutoscalingOutputs,
   type Ec2Input,
   type Ec2Operation,
   type Ec2Outputs,
+  type ElbOutputs,
   type IamInput,
   type IamOperation,
   type IamOutputs,
@@ -47,6 +49,54 @@ export async function callEc2<Name extends Ec2Operation>(operation: Name, input:
     body: JSON.stringify(input),
   });
   return (await response.json()) as Name extends keyof Ec2Outputs ? Ec2Outputs[Name] : object;
+}
+
+/** Any operation of the newer services. The caller says what it expects back. */
+export async function call<Output = object>(service: string, operation: string, input: object) {
+  const response = await fetch(`${api}/api/${service}/${operation}`, {
+    method: 'POST',
+    headers: { origin: api, [regionHeader]: 'us-east-1' },
+    body: JSON.stringify(input),
+  });
+  return (await response.json()) as Output;
+}
+
+/** Removes the scaling groups, load balancers, target groups and launch templates of a test. */
+async function removeScaling(prefix: string) {
+  const mine = (name: string) => name.startsWith(prefix);
+  const groups = () =>
+    call<AutoscalingOutputs['DescribeAutoScalingGroups']>(
+      'autoscaling',
+      'DescribeAutoScalingGroups',
+      {},
+    ).then(({ AutoScalingGroups = [] }) =>
+      AutoScalingGroups.filter((group) => mine(group.AutoScalingGroupName)),
+    );
+  for (const { AutoScalingGroupName } of await groups()) {
+    const input = { AutoScalingGroupName, ForceDelete: true };
+    await call('autoscaling', 'DeleteAutoScalingGroup', input);
+  }
+  const balancers = await call<ElbOutputs['DescribeLoadBalancers']>(
+    'elbv2',
+    'DescribeLoadBalancers',
+    {},
+  );
+  for (const { LoadBalancerArn, LoadBalancerName } of balancers.LoadBalancers ?? []) {
+    if (mine(LoadBalancerName)) await call('elbv2', 'DeleteLoadBalancer', { LoadBalancerArn });
+  }
+  const targets = await call<ElbOutputs['DescribeTargetGroups']>(
+    'elbv2',
+    'DescribeTargetGroups',
+    {},
+  );
+  for (const { TargetGroupArn, TargetGroupName } of targets.TargetGroups ?? []) {
+    if (mine(TargetGroupName)) await call('elbv2', 'DeleteTargetGroup', { TargetGroupArn });
+  }
+  const { LaunchTemplates = [] } = await callEc2('DescribeLaunchTemplates', {});
+  for (const { LaunchTemplateId, LaunchTemplateName } of LaunchTemplates) {
+    if (mine(LaunchTemplateName)) await callEc2('DeleteLaunchTemplate', { LaunchTemplateId });
+  }
+  await expect.poll(async () => (await groups()).length, { timeout: 20_000 }).toBe(0);
 }
 
 /** Deletes the VPCs, detached gateways and addresses whose name begins with the test's own name. */
@@ -231,6 +281,7 @@ export const test = base.extend<{
   iamName: string;
   vpcName: string;
   ec2Name: string;
+  scalingName: string;
 }>({
   // eslint-disable-next-line no-empty-pattern
   vpcName: async ({}, use) => {
@@ -238,6 +289,15 @@ export const test = base.extend<{
     await use(name);
     await removeVpcs(name);
   },
+  scalingName: [
+    // eslint-disable-next-line no-empty-pattern
+    async ({}, use) => {
+      const name = `e2e-${randomUUID().slice(0, 8)}`;
+      await use(name);
+      await removeScaling(name);
+    },
+    { timeout: 60_000 },
+  ],
   ec2Name: [
     // eslint-disable-next-line no-empty-pattern
     async ({}, use) => {
@@ -302,3 +362,19 @@ export const choose = (page: Page, name: string) => {
 export const confirm = (page: Page, name: string) =>
   page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
 export const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
+/** Chooses an entry of a menu button. */
+export async function menu(page: Page, name: string, item: string) {
+  await button(page, name).first().click();
+  await page.getByRole('menuitem', { name: item, exact: true }).click();
+}
+/** Chooses options of a select, which stays open when it takes several. */
+export async function pick(page: Page, label: string | RegExp, ...options: (string | RegExp)[]) {
+  await page.getByRole('button', { name: label }).click();
+  for (const name of options) await page.getByRole('option', { name }).first().click();
+  await page.keyboard.press('Escape');
+}
+/** Types what a deletion asks for, and confirms. */
+export async function confirmDeletion(page: Page, name: string, singular: string) {
+  await page.getByLabel(/To confirm deletion/).fill(name);
+  await confirm(page, `Delete ${singular}`);
+}

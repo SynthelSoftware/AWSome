@@ -1,14 +1,20 @@
 import type { OperationCapability } from '@awsome/shared';
 import type { Operation } from './operation.ts';
+import { autoscalingOperations } from './services/autoscaling/operations.ts';
 import { ec2Operations } from './services/ec2/operations.ts';
+import { elbv2Operations } from './services/elbv2/operations.ts';
 import { iamOperations } from './services/iam/operations.ts';
 import { s3Operations } from './services/s3/operations.ts';
 
 /** Every AWS call the browser can trigger. Register a new service here. */
 const services = new Map(
-  Object.entries({ s3: s3Operations, iam: iamOperations, ec2: ec2Operations }).map(
-    ([service, operations]) => [service, new Map(Object.entries(operations))] as const,
-  ),
+  Object.entries({
+    s3: s3Operations,
+    iam: iamOperations,
+    ec2: ec2Operations,
+    elbv2: elbv2Operations,
+    autoscaling: autoscalingOperations,
+  }).map(([service, operations]) => [service, new Map(Object.entries(operations))] as const),
 );
 
 export function findOperation(service: string, name: string): Operation | undefined {

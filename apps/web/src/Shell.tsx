@@ -4,7 +4,9 @@ import Autosuggest, { type AutosuggestProps } from '@cloudscape-design/component
 import Box from '@cloudscape-design/components/box';
 import BreadcrumbGroup from '@cloudscape-design/components/breadcrumb-group';
 import HelpPanel from '@cloudscape-design/components/help-panel';
-import SideNavigation from '@cloudscape-design/components/side-navigation';
+import SideNavigation, {
+  type SideNavigationProps,
+} from '@cloudscape-design/components/side-navigation';
 import SpaceBetween from '@cloudscape-design/components/space-between';
 import TopNavigation from '@cloudscape-design/components/top-navigation';
 import { useEffect, useRef, useState } from 'react';
@@ -13,7 +15,7 @@ import { ConnectionAlert } from './Connection.tsx';
 import { FlashMessages } from './flash.tsx';
 import { DetailsPanel, PanelContext, type Panel } from './panel.tsx';
 import { usePreference, useRecentServices, useRegion, useTheme } from './preferences.ts';
-import { services, type PageHandle } from './services/index.ts';
+import { services, type NavigationItem, type PageHandle } from './services/index.ts';
 import { UpdateDialog } from './UpdateDialog.tsx';
 import { Welcome } from './Welcome.tsx';
 
@@ -44,8 +46,10 @@ export function Shell() {
   });
   const help = crumbs.findLast((crumb) => crumb.help)?.help;
   const service = services.find(({ id }) => pathname.split('/')[1] === id);
-  const navigation = service
-    ? service.navigation
+  // Some services are part of another one's console, as in AWS.
+  const home = services.find(({ id }) => id === service?.partOf) ?? service;
+  const navigation: NavigationItem[] = home
+    ? home.navigation
     : pages.map(({ path, label }) => ({ href: path, text: label }));
 
   const follow = (event: CustomEvent<{ href?: string; external?: boolean }>) => {
@@ -150,15 +154,15 @@ export function Shell() {
         navigation={
           <SideNavigation
             header={{
-              href: service?.navigation[0].href ?? '/',
-              text: service?.name ?? identity.displayName,
+              href: home?.navigation[0].href ?? '/',
+              text: home?.name ?? identity.displayName,
             }}
             activeHref={
               navigation.find(({ href }) => pathname === href || pathname.startsWith(`${href}/`))
                 ?.href ?? pathname
             }
             onFollow={follow}
-            items={navigation.map((item) => ({ type: 'link', ...item }))}
+            items={withSections(navigation)}
           />
         }
         breadcrumbs={
@@ -214,6 +218,20 @@ export function Shell() {
       </footer>
     </>
   );
+}
+
+/** Puts links with the same heading below it. */
+function withSections(navigation: NavigationItem[]) {
+  const items: (SideNavigationProps.Link | SideNavigationProps.SectionGroup)[] = [];
+  for (const { section, text, href } of navigation) {
+    const link = { type: 'link' as const, text, href };
+    const last = items.at(-1);
+    if (!section) items.push(link);
+    else if (last?.type === 'section-group' && last.title === section) {
+      last.items = [...last.items, link];
+    } else items.push({ type: 'section-group', title: section, items: [link] });
+  }
+  return items;
 }
 
 function GlobalSearch() {

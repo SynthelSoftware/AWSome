@@ -8,6 +8,8 @@ const server = (port: number, endpoint: string) => ({
 
 // Needs "npm run build" and a running emulator. Uses installed Chrome, so nothing is downloaded.
 export default defineConfig({
+  // The emulator answers slowly while it starts containers for other tests.
+  expect: { timeout: 10_000 },
   testDir: 'e2e',
   fullyParallel: true,
   timeout: 20_000,
