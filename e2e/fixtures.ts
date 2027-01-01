@@ -2,7 +2,10 @@ import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import {
   regionHeader,
+  type ApigatewayOutputs,
+  type Apigatewayv2Outputs,
   type AutoscalingOutputs,
+  type CloudformationOutputs,
   type CloudwatchOutputs,
   type DynamodbOutputs,
   type Ec2Input,
@@ -14,6 +17,7 @@ import {
   type IamOutputs,
   type LambdaOutputs,
   type LogsOutputs,
+  type RdsOutputs,
   type S3Input,
   type S3Operation,
   type S3Outputs,
@@ -90,6 +94,45 @@ async function removeMessaging(prefix: string) {
   }
 }
 
+/** Removes the APIs, stacks, databases and snapshots of a test. */
+async function removeApisAndStacks(prefix: string) {
+  const { items = [] } = await call<ApigatewayOutputs['GetRestApis']>('apigateway', 'GetRestApis', {
+    limit: 500,
+  });
+  for (const { id, name } of items) {
+    if (name.startsWith(prefix)) await call('apigateway', 'DeleteRestApi', { restApiId: id });
+  }
+  const { Items = [] } = await call<Apigatewayv2Outputs['GetApis']>('apigatewayv2', 'GetApis', {});
+  for (const { ApiId, Name } of Items) {
+    if (Name.startsWith(prefix)) await call('apigatewayv2', 'DeleteApi', { ApiId });
+  }
+  const { Stacks = [] } = await call<CloudformationOutputs['DescribeStacks']>(
+    'cloudformation',
+    'DescribeStacks',
+    {},
+  );
+  for (const { StackName } of Stacks) {
+    if (!StackName.startsWith(prefix)) continue;
+    const input = { StackName, EnableTerminationProtection: false };
+    await call('cloudformation', 'UpdateTerminationProtection', input);
+    await call('cloudformation', 'DeleteStack', { StackName });
+  }
+  const databases = await call<RdsOutputs['DescribeDBInstances']>('rds', 'DescribeDBInstances', {});
+  for (const { DBInstanceIdentifier } of databases.DBInstances ?? []) {
+    if (!DBInstanceIdentifier.startsWith(prefix)) continue;
+    await call('rds', 'DeleteDBInstance', { DBInstanceIdentifier, SkipFinalSnapshot: true });
+  }
+  const { DBSnapshots = [] } = await call<RdsOutputs['DescribeDBSnapshots']>(
+    'rds',
+    'DescribeDBSnapshots',
+    {},
+  );
+  for (const { DBSnapshotIdentifier } of DBSnapshots) {
+    if (DBSnapshotIdentifier.startsWith(prefix))
+      await call('rds', 'DeleteDBSnapshot', { DBSnapshotIdentifier });
+  }
+}
+
 /** Removes the functions, log groups and alarms of a test. Their roles go with the IAM ones. */
 async function removeFunctions(prefix: string) {
   const { Functions = [] } = await call<LambdaOutputs['ListFunctions']>(
@@ -97,6 +140,15 @@ async function removeFunctions(prefix: string) {
     'ListFunctions',
     {},
   );
+  const mappings = await call<LambdaOutputs['ListEventSourceMappings']>(
+    'lambda',
+    'ListEventSourceMappings',
+    {},
+  );
+  for (const { UUID, FunctionArn = '' } of mappings.EventSourceMappings ?? []) {
+    if (FunctionArn.includes(`:${prefix}`))
+      await call('lambda', 'DeleteEventSourceMapping', { UUID });
+  }
   for (const { FunctionName } of Functions) {
     if (FunctionName.startsWith(prefix)) await call('lambda', 'DeleteFunction', { FunctionName });
   }
@@ -357,6 +409,7 @@ export const test = base.extend<{
     await use(name);
     await removeFunctions(name);
     await removeMessaging(name);
+    await removeApisAndStacks(name);
   },
   scalingName: [
     // eslint-disable-next-line no-empty-pattern
@@ -410,7 +463,7 @@ export const row = (page: Page, name: string) => page.getByRole('row', { name: n
 
 /** Replaces the text of a code editor. */
 export async function writeCode(page: Page, label: string, text: string) {
-  const editor = page.getByLabel(label);
+  const editor = page.getByRole('textbox', { name: label, exact: true });
   await editor.click();
   await page.keyboard.press('ControlOrMeta+A');
   await page.keyboard.press('Delete');

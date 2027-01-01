@@ -15,3 +15,6 @@ export * from './tags.ts';
 export * from './dynamodb.ts';
 export * from './sns.ts';
 export * from './sqs.ts';
+export * from './apigateway.ts';
+export * from './cloudformation.ts';
+export * from './rds.ts';

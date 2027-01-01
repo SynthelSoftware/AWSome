@@ -1,12 +1,15 @@
 import type { ReactNode } from 'react';
 import type { Params, RouteObject } from 'react-router';
+import { apigateway } from './apigateway/index.tsx';
 import { autoscaling } from './autoscaling/index.tsx';
+import { cloudformation } from './cloudformation/index.tsx';
 import { cloudwatch } from './cloudwatch/index.tsx';
 import { dynamodb } from './dynamodb/index.tsx';
 import { ec2 } from './ec2/index.tsx';
 import { elb } from './elb/index.tsx';
 import { iam } from './iam/index.tsx';
 import { lambda } from './lambda/index.tsx';
+import { rds } from './rds/index.tsx';
 import { s3 } from './s3/index.tsx';
 import { sns } from './sns/index.tsx';
 import { sqs } from './sqs/index.tsx';
@@ -40,13 +43,16 @@ export interface PageHandle {
 
 /** Register a new service here, in the order of the names. Keep its pages lazy. */
 export const services: ServiceDefinition[] = [
+  apigateway,
   autoscaling,
+  cloudformation,
   cloudwatch,
   dynamodb,
   ec2,
   elb,
   iam,
   lambda,
+  rds,
   s3,
   sns,
   sqs,

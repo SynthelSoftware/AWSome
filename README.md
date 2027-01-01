@@ -36,9 +36,11 @@ AWSome is an open-source web console for AWS emulators. It runs on your own mach
 | **DynamoDB**               | Create tables and indexes, scan, query and edit items                                                                                                 |
 | **SQS**                    | Create queues, send and receive messages, set dead-letter queues                                                                                      |
 | **SNS**                    | Create topics, subscribe queues and functions, publish messages                                                                                       |
+| **RDS**                    | Create, change, stop and delete databases, and restore them from snapshots                                                                            |
+| **API Gateway**            | Build REST and HTTP APIs, deploy them to stages and open their addresses                                                                              |
+| **CloudFormation**         | Create, update and delete stacks from a template, and follow their events                                                                             |
 
-Load balancing, Auto Scaling, Lambda, CloudWatch, DynamoDB, SQS, SNS, RDS,
-API Gateway and CloudFormation are next on the [roadmap](docs/ROADMAP.md).
+See the [support list](docs/SUPPORT_MATRIX.md) for every operation and its limits.
 
 AWSome is in early development. The reference emulator is [Floci](https://github.com/floci-io/floci).
 

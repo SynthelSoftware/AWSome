@@ -28,7 +28,7 @@ export default defineConfig({
     },
   },
   webServer: [
-    server(3100, 'http://localhost:4566'),
+    server(3100, process.env.AWS_ENDPOINT_URL ?? 'http://localhost:4566'),
     // Nothing listens on port 1, so this one shows the offline state.
     server(3101, 'http://127.0.0.1:1'),
   ],

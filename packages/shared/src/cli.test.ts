@@ -36,6 +36,15 @@ test('code and events of Lambda functions use the options of the AWS CLI', () =>
   );
 });
 
+test('never prints the password of a database', () => {
+  const input = { DBInstanceIdentifier: 'db', MasterUserPassword: 'my-own-secret' };
+  for (const operation of ['CreateDBInstance', 'ModifyDBInstance']) {
+    const text = command(operation, input);
+    expect(text).toContain("--master-user-password '<password>'");
+    expect(text).not.toContain('my-own-secret');
+  }
+});
+
 const awkward = [
   `it's "quoted" $HOME \`date\` $(id) \\ ; & | %PATH%`,
   'line one\nline two',

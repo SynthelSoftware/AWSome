@@ -5,10 +5,10 @@
 Updated: 2027-01-01
 
 - **Approved phases:** 4 to 8, in order, with a report after each.
-- **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5, 6 and 7.
-- **Next action:** Phase 8, RDS, API Gateway and CloudFormation. The owner approved all remaining phases on
-  2027-01-01, without a stop after each.
-- **Failed tests:** none. 168 unit, 44 integration and 93 browser tests pass, and the smoke test passes.
+- **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5, 6, 7 and 8.
+- **Next action:** none approved. Waiting for the owner: publishing the RDS ports, and comparing pages with
+  the real console.
+- **Failed tests:** none. 169 unit, 47 integration and 98 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
@@ -19,13 +19,15 @@ Updated: 2027-01-01
   - NAT gateway states other than available: Floci creates and deletes them at once.
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
-  - Cloudscape makes the first load large: about 446 kB of JS and 223 kB of CSS, gzipped.
+  - Cloudscape makes the first load large: about 449 kB of JS and 233 kB of CSS, gzipped.
   - The EC2 SDK client is large. It loads on first use: the idle server needs about 131 MB, and 196 MB
     once EC2 or VPC was opened.
   - Floci runs as a non-root user and may be denied the Docker socket. S3 does not need the socket;
     Docker-backed services such as EC2, Lambda and RDS do.
-  - `compose.yaml` publishes ports 4566 and 8080 to 8089. RDS endpoints (7001-7099) need more ports in
-    Phase 8.
+  - `compose.yaml` publishes ports 4566 and 8080 to 8089. RDS endpoints (7001-7099) are not
+    published, so only other containers reach the databases.
+  - Run only one Floci on a Docker engine. After a second one was started and stopped, the first had lost
+    its VPC networks and could not launch instances until it was restarted.
 - **Decisions:**
   - Public home is the company GitHub organization, https://github.com/SynthelSoftware (decided
     2027-01-01). Finished, tested work is pushed to `main`. Releases and npm need separate approval.
@@ -246,12 +248,19 @@ and delivery policies of SNS.
 
 ## Phase 8: RDS, API Gateway and CloudFormation
 
-- [ ] RDS instances and configuration.
-- [ ] API Gateway APIs, resources, routes, integrations and stages.
-- [ ] CloudFormation stacks, templates and events.
-- [ ] Integration tests, Playwright workflows and performance report.
+- [x] RDS instances and configuration.
+- [x] API Gateway APIs, resources, routes, integrations and stages.
+- [x] CloudFormation stacks, templates and events.
+- [x] Integration tests, Playwright workflows and performance report.
 
-Report afterwards.
+Found while building: Floci deletes a database without taking the final snapshot it was asked for. The
+console takes a normal snapshot first, and the server refuses the unsafe option.
+
+The database tests download images, so they run in GitHub's checks, or locally with `AWSOME_RDS_IMAGES=1`.
+
+Not offered: Aurora, Multi-AZ and read replicas, parameter and subnet groups, other RDS engines,
+WebSocket APIs, authorizers, API keys, custom domains, method tests, change sets, nested stacks from S3,
+StackSets and drift detection.
 
 ## Later, on request
 

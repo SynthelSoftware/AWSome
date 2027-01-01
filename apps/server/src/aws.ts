@@ -51,6 +51,22 @@ export function createClients({ endpoint, credentials }: Pick<Config, 'endpoint'
       const { LambdaClient } = await import('@aws-sdk/client-lambda');
       return new LambdaClient({ ...options, region });
     }),
+    apigateway: perRegion(async (region) => {
+      const { APIGatewayClient } = await import('@aws-sdk/client-api-gateway');
+      return new APIGatewayClient({ ...options, region });
+    }),
+    apigatewayv2: perRegion(async (region) => {
+      const { ApiGatewayV2Client } = await import('@aws-sdk/client-apigatewayv2');
+      return new ApiGatewayV2Client({ ...options, region });
+    }),
+    cloudformation: perRegion(async (region) => {
+      const { CloudFormationClient } = await import('@aws-sdk/client-cloudformation');
+      return new CloudFormationClient({ ...options, region });
+    }),
+    rds: perRegion(async (region) => {
+      const { RDSClient } = await import('@aws-sdk/client-rds');
+      return new RDSClient({ ...options, region });
+    }),
     dynamodb: perRegion(async (region) => {
       const { DynamoDBClient } = await import('@aws-sdk/client-dynamodb');
       return new DynamoDBClient({ ...options, region });

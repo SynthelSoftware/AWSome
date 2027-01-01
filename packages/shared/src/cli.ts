@@ -17,6 +17,9 @@ export function cliCommand(
     // The CLI encodes user data itself, but expects other binary input in Base64.
     if (name === 'UserData') return [`--user-data ${quote(fromBase64(String(value)), shell)}`];
     if (name === 'PublicKeyMaterial') return [`--public-key-material ${toBase64(String(value))}`];
+    // Passwords stay out of sight.
+    if (name === 'MasterUserPassword')
+      return [`--master-user-password ${quote('<password>', shell)}`];
     // The code is a file, and the event and the answer of an invocation have their own options.
     if (name === 'ZipFile' || (call.operation === 'CreateFunction' && name === 'Code')) {
       return ['--zip-file fileb://function.zip'];
