@@ -1,5 +1,15 @@
 import { expect, type Page } from '@playwright/test';
-import { callIam, expectAccessible, row, test, writeJson } from './fixtures.ts';
+import {
+  button,
+  callIam,
+  choose,
+  confirm,
+  expectAccessible,
+  row,
+  tab,
+  test,
+  writeJson,
+} from './fixtures.ts';
 
 const policy = (statement: object) =>
   JSON.stringify({ Version: '2012-10-17', Statement: [statement] });
@@ -7,20 +17,11 @@ const readOnly = policy({ Effect: 'Allow', Action: 's3:Get*', Resource: '*' });
 const trust = (Service: string) =>
   policy({ Effect: 'Allow', Principal: { Service }, Action: 'sts:AssumeRole' });
 
-const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
-/** Chooses a row by its name, whether the table allows one or several. */
-const choose = (page: Page, name: string) => {
-  const options = { name: `Select ${name}`, exact: true };
-  return page.getByRole('checkbox', options).or(page.getByRole('radio', options));
-};
 /** Saves the form and waits until its page is gone. */
 async function save(page: Page) {
   await button(page, 'Save changes').click();
   await expect(button(page, 'Save changes')).toHaveCount(0);
 }
-const confirm = (page: Page, name: string) =>
-  page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
-const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();
 
 test('creates a user, gives it permissions and deletes it', async ({ page, iamName }) => {
   const group = `${iamName}-g`;

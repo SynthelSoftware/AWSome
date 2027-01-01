@@ -2,6 +2,9 @@ import { randomUUID } from 'node:crypto';
 import { AxeBuilder } from '@axe-core/playwright';
 import {
   regionHeader,
+  type Ec2Input,
+  type Ec2Operation,
+  type Ec2Outputs,
   type IamInput,
   type IamOperation,
   type IamOutputs,
@@ -35,6 +38,76 @@ export async function callIam<Name extends IamOperation>(operation: Name, input:
     body: JSON.stringify(input),
   });
   return (await response.json()) as Name extends keyof IamOutputs ? IamOutputs[Name] : object;
+}
+
+export async function callEc2<Name extends Ec2Operation>(operation: Name, input: Ec2Input<Name>) {
+  const response = await fetch(`${api}/api/ec2/${operation}`, {
+    method: 'POST',
+    headers: { origin: api, [regionHeader]: 'us-east-1' },
+    body: JSON.stringify(input),
+  });
+  return (await response.json()) as Name extends keyof Ec2Outputs ? Ec2Outputs[Name] : object;
+}
+
+/** Deletes the VPCs, detached gateways and addresses whose name begins with the test's own name. */
+async function removeVpcs(prefix: string) {
+  const named = { Filters: [{ Name: 'tag:Name', Values: [`${prefix}*`] }] };
+  const { Vpcs = [] } = await callEc2('DescribeVpcs', named);
+  for (const { VpcId } of Vpcs) {
+    const Filters = [{ Name: 'vpc-id', Values: [VpcId] }];
+    const { NatGateways = [] } = await callEc2('DescribeNatGateways', { Filter: Filters });
+    for (const { NatGatewayId } of NatGateways) await callEc2('DeleteNatGateway', { NatGatewayId });
+    const { InternetGateways = [] } = await callEc2('DescribeInternetGateways', {
+      Filters: [{ Name: 'attachment.vpc-id', Values: [VpcId] }],
+    });
+    for (const { InternetGatewayId } of InternetGateways) {
+      await callEc2('DetachInternetGateway', { InternetGatewayId, VpcId });
+      await callEc2('DeleteInternetGateway', { InternetGatewayId });
+    }
+    // Floci never lets go of a network ACL whose subnet was deleted first.
+    const { NetworkAcls = [] } = await callEc2('DescribeNetworkAcls', { Filters });
+    const fallback = NetworkAcls.find(({ IsDefault }) => IsDefault);
+    for (const { IsDefault, Associations = [] } of NetworkAcls) {
+      for (const { NetworkAclAssociationId } of IsDefault ? [] : Associations) {
+        await callEc2('ReplaceNetworkAclAssociation', {
+          AssociationId: NetworkAclAssociationId,
+          NetworkAclId: fallback!.NetworkAclId,
+        });
+      }
+    }
+    const { Subnets = [] } = await callEc2('DescribeSubnets', { Filters });
+    for (const { SubnetId } of Subnets) await callEc2('DeleteSubnet', { SubnetId });
+    const { RouteTables = [] } = await callEc2('DescribeRouteTables', { Filters });
+    for (const { RouteTableId, Associations } of RouteTables) {
+      if (!Associations?.some(({ Main }) => Main))
+        await callEc2('DeleteRouteTable', { RouteTableId });
+    }
+    for (const { NetworkAclId, IsDefault } of NetworkAcls) {
+      if (!IsDefault) await callEc2('DeleteNetworkAcl', { NetworkAclId });
+    }
+    const { SecurityGroups = [] } = await callEc2('DescribeSecurityGroups', { Filters });
+    for (const { GroupId } of SecurityGroups) {
+      const rules = await callEc2('DescribeSecurityGroupRules', {
+        Filters: [{ Name: 'group-id', Values: [GroupId] }],
+      });
+      const ids = (rules.SecurityGroupRules ?? [])
+        .filter(({ IsEgress }) => !IsEgress)
+        .map((rule) => rule.SecurityGroupRuleId);
+      if (ids.length) {
+        await callEc2('RevokeSecurityGroupIngress', { GroupId, SecurityGroupRuleIds: ids });
+      }
+    }
+    for (const { GroupId, GroupName } of SecurityGroups) {
+      if (GroupName !== 'default') await callEc2('DeleteSecurityGroup', { GroupId });
+    }
+    await callEc2('DeleteVpc', { VpcId });
+  }
+  const { InternetGateways = [] } = await callEc2('DescribeInternetGateways', named);
+  for (const { InternetGatewayId } of InternetGateways) {
+    await callEc2('DeleteInternetGateway', { InternetGatewayId });
+  }
+  const { Addresses = [] } = await callEc2('DescribeAddresses', named);
+  for (const { AllocationId } of Addresses) await callEc2('ReleaseAddress', { AllocationId });
 }
 
 /** Deletes every user, group, role and policy whose name begins with the test's own name. */
@@ -112,7 +185,18 @@ async function removeBucket(Bucket: string, region: string) {
 }
 
 /** Names are unique for each test. What was made under them is removed even when the test fails. */
-export const test = base.extend<{ bucketName: string; bucket: string; iamName: string }>({
+export const test = base.extend<{
+  bucketName: string;
+  bucket: string;
+  iamName: string;
+  vpcName: string;
+}>({
+  // eslint-disable-next-line no-empty-pattern
+  vpcName: async ({}, use) => {
+    const name = `awsome-e2e-${randomUUID().slice(0, 8)}`;
+    await use(name);
+    await removeVpcs(name);
+  },
   // eslint-disable-next-line no-empty-pattern
   iamName: async ({}, use) => {
     const name = `awsome-e2e-${randomUUID().slice(0, 8)}`;
@@ -158,3 +242,13 @@ export async function writeJson(page: Page, label: string, text: string) {
     element.dispatchEvent(new ClipboardEvent('paste', { clipboardData, bubbles: true }));
   }, text);
 }
+
+export const button = (page: Page, name: string) => page.getByRole('button', { name, exact: true });
+/** Chooses a row by its name, whether the table allows one or several. */
+export const choose = (page: Page, name: string) => {
+  const options = { name: `Select ${name}`, exact: true };
+  return page.getByRole('checkbox', options).or(page.getByRole('radio', options));
+};
+export const confirm = (page: Page, name: string) =>
+  page.getByRole('dialog').getByRole('button', { name, exact: true }).click();
+export const tab = (page: Page, name: string) => page.getByRole('tab', { name }).click();

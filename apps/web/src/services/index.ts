@@ -2,6 +2,7 @@ import type { ReactNode } from 'react';
 import type { Params, RouteObject } from 'react-router';
 import { iam } from './iam/index.tsx';
 import { s3 } from './s3/index.tsx';
+import { vpc } from './vpc/index.tsx';
 
 export interface ServiceDefinition {
   /** Also the first part of every page address in the service. */
@@ -22,4 +23,4 @@ export interface PageHandle {
 }
 
 /** Register a new service here. Keep its pages lazy. */
-export const services: ServiceDefinition[] = [s3, iam];
+export const services: ServiceDefinition[] = [s3, iam, vpc];
