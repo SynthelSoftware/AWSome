@@ -8,7 +8,7 @@ import type { Command } from '../../commands.ts';
 import { Load } from '../../Load.tsx';
 import { TagEditor } from '../../TagEditor.tsx';
 import { command, kinds, pathOf, useEc2, useInVpc, useResource, type Kind } from './ec2.ts';
-import { Pick, Stack, TextField, VpcForm } from './parts.tsx';
+import { Pick, Stack, VpcForm } from './parts.tsx';
 
 const nothing = 'Nothing has changed.';
 
@@ -261,71 +261,6 @@ function SubnetAclForm(props: { id: string; vpcId: string; current: string; link
           filter={['vpc-id', vpcId]}
           error={error}
         />
-      )}
-    </VpcForm>
-  );
-}
-
-export function AddRoute() {
-  const id = useParams().id!;
-  const table = useResource('routeTable', id);
-  const [cidr, setCidr] = useState('');
-  const [type, setType] = useState<'internetGateway' | 'natGateway'>('internetGateway');
-  const [target, setTarget] = useState('');
-  return (
-    <VpcForm
-      title="Add route"
-      description={`For route table ${id}`}
-      submitText="Add route"
-      commands={
-        target
-          ? [
-              command('CreateRoute', {
-                RouteTableId: id,
-                DestinationCidrBlock: cidr,
-                [type === 'natGateway' ? 'NatGatewayId' : 'GatewayId']: target,
-              }),
-            ]
-          : 'Choose a target.'
-      }
-      success="Successfully added the route."
-      returnTo={pathOf('routeTable', id)}
-    >
-      {(error, field) => (
-        <Stack>
-          <TextField
-            title="Destination"
-            value={cidr}
-            onChange={setCidr}
-            placeholder="0.0.0.0/0"
-            constraint="0.0.0.0/0 means every address without a more specific route."
-            error={field === 'DestinationCidrBlock' ? error : undefined}
-          />
-          <FormField label="Target type">
-            <RadioGroup
-              value={type}
-              onChange={({ detail }) => {
-                setType(detail.value as 'natGateway');
-                setTarget('');
-              }}
-              items={[
-                { value: 'internetGateway', label: 'Internet gateway' },
-                { value: 'natGateway', label: 'NAT gateway' },
-              ]}
-            />
-          </FormField>
-          {table.data && (
-            <Pick
-              key={type}
-              kind={type}
-              title="Target"
-              value={target}
-              onChange={setTarget}
-              filter={[kinds[type].vpcFilter, table.data.VpcId]}
-              error={field === undefined ? error : undefined}
-            />
-          )}
-        </Stack>
       )}
     </VpcForm>
   );

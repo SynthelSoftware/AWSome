@@ -320,11 +320,6 @@ export const NetworkAclList = ({ vpcId }: ListProps) => (
   />
 );
 
-export const destination = (route: Route) =>
-  route.DestinationCidrBlock ??
-  route.DestinationIpv6CidrBlock ??
-  route.DestinationPrefixListId ??
-  '-';
 /** Where a route leads, as a link when AWSome has a page for it. */
 export function RouteTarget({ route }: { route: Route }) {
   if (route.NatGatewayId) return <ResourceLink kind="natGateway" id={route.NatGatewayId} />;

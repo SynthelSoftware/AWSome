@@ -21,7 +21,6 @@ import {
   type Resource,
 } from './ec2.ts';
 import {
-  destination,
   InternetGatewayList,
   NatGatewayList,
   NetworkAclList,
@@ -32,6 +31,7 @@ import {
   SubnetList,
 } from './Lists.tsx';
 import { DeleteResource, LinkButton, ResourceLink, VpcAction } from './parts.tsx';
+import { destination } from './rows.ts';
 import { AclRules, GroupRules } from './Rules.tsx';
 
 interface PageProps<K extends Kind> {
@@ -311,7 +311,6 @@ interface RoutesProps {
   editable?: boolean;
 }
 function Routes({ table, title, query, actions, editable }: RoutesProps) {
-  const isLocal = (route: Route) => route.GatewayId === 'local';
   return (
     <ResourceTable
       id="vpc.routes"
@@ -322,7 +321,6 @@ function Routes({ table, title, query, actions, editable }: RoutesProps) {
       query={{ ...query, data: table.Routes ?? [] } as UseQueryResult<Route[]>}
       keyOf={destination}
       nameOf={destination}
-      {...(editable && { selection: 'single' as const })}
       columns={[
         { id: 'destination', header: 'Destination', cell: destination },
         { id: 'target', header: 'Target', cell: (route) => <RouteTarget route={route} /> },
@@ -332,38 +330,11 @@ function Routes({ table, title, query, actions, editable }: RoutesProps) {
           cell: ({ State: state }) => (state ? <State>{state}</State> : '-'),
         },
       ]}
-      actions={([route]) =>
+      actions={() =>
         editable ? (
-          <>
-            <VpcAction
-              button="Delete"
-              disabled={
-                !route ||
-                isLocal(route) ||
-                !(route.DestinationCidrBlock || route.DestinationIpv6CidrBlock)
-              }
-              disabledReason={
-                route && isLocal(route) ? 'The local route connects the VPC itself.' : undefined
-              }
-              title={`Delete route to ${route ? destination(route) : ''}?`}
-              commands={
-                route
-                  ? [
-                      command('DeleteRoute', {
-                        RouteTableId: table.Id,
-                        ...(route.DestinationCidrBlock
-                          ? { DestinationCidrBlock: route.DestinationCidrBlock }
-                          : { DestinationIpv6CidrBlock: route.DestinationIpv6CidrBlock }),
-                      }),
-                    ]
-                  : []
-              }
-              success="Successfully deleted the route."
-            >
-              Subnets with this table can no longer reach the destination through this route.
-            </VpcAction>
-            <LinkButton href={`${pathOf('routeTable', table.Id)}/add-route`}>Add route</LinkButton>
-          </>
+          <LinkButton href={`${pathOf('routeTable', table.Id)}/edit-routes`}>
+            Edit routes
+          </LinkButton>
         ) : (
           actions
         )

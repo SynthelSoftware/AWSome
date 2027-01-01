@@ -68,12 +68,14 @@ test('builds a public subnet from scratch', async ({ page, vpcName }) => {
   await submit(page, 'Create route table');
   await page.getByLabel('Name tag').fill('public');
   await submit(page, 'Create route table');
+  await submit(page, 'Edit routes');
+  await expect(page.getByLabel('Destination of route 1')).toBeDisabled();
   await submit(page, 'Add route');
-  await page.getByLabel('Destination').fill('0.0.0.0/0');
-  await submit(page, 'Add route');
-  await expect(page.getByText('Choose a target.')).toBeVisible();
-  await pick(page, 'Target Choose', new RegExp(`${vpcName}-igw`));
-  await submit(page, 'Add route');
+  await page.getByLabel('Destination of route 2').fill('0.0.0.0/0');
+  await submit(page, 'Save changes');
+  await expect(page.getByText('Choose an internet gateway.')).toBeVisible();
+  await pick(page, 'Target Target of route 2', new RegExp(`${vpcName}-igw`));
+  await submit(page, 'Save changes');
   await expect(row(page, '0.0.0.0/0')).toContainText('igw-');
 
   await page.getByRole('link', { name: /^vpc-/ }).click();
@@ -202,26 +204,42 @@ test('manages security groups that refer to each other', async ({ page, vpcName 
   await expect(page.getByRole('heading', { level: 1 })).toContainText('web (sg-');
   const web = new URL(page.url()).pathname.split('/').at(-1)!;
 
+  // Two rules at once, as on AWS.
+  await submit(page, 'Edit inbound rules');
   await submit(page, 'Add rule');
-  await pick(page, 'Source type', 'Anywhere (IPv4)');
-  await submit(page, 'Add rule');
+  await pick(page, 'Source type Source type of rule 1', 'Anywhere-IPv4');
+  await submit(page, 'Save rules');
   await expect(page.getByText('Enter a port or a range of ports.')).toBeVisible();
-  await page.getByLabel('Port range').fill('8000-8100');
+  await page.getByLabel('Port range of rule 1').fill('8000-8100');
   await submit(page, 'Add rule');
+  await pick(page, 'Type Type of rule 2', 'SSH');
+  await page.getByLabel('Source of rule 2').fill('10.0.0.0/8');
+  await submit(page, 'Save rules');
   await expect(row(page, '8000 - 8100')).toContainText('0.0.0.0/0');
+  await expect(row(page, '10.0.0.0/8')).toContainText('22');
 
-  await page.goto(`/vpc/security-groups/${db.GroupId}/add-rule?side=inbound`);
-  await pick(page, 'Type', 'PostgreSQL');
-  await pick(page, 'Source type', 'Security group');
-  await pick(page, 'Source Choose', new RegExp(web));
+  // Editing one rule and deleting the other leaves exactly one.
+  await submit(page, 'Edit inbound rules');
+  const ssh = (await page.getByLabel('Port range of rule 1').inputValue()) === '22' ? 1 : 2;
+  await page.getByLabel(`Description of rule ${ssh}`).fill('office');
+  await submit(page, `Delete rule ${3 - ssh}`);
+  await submit(page, 'Save rules');
+  await expect(row(page, '10.0.0.0/8')).toContainText('office');
+  await expect(row(page, '8000 - 8100')).toHaveCount(0);
+
+  await page.goto(`/vpc/security-groups/${db.GroupId}/edit-rules?side=inbound`);
   await submit(page, 'Add rule');
+  await pick(page, 'Type Type of rule 1', 'PostgreSQL');
+  await pick(page, 'Source type Source type of rule 1', 'Security group');
+  await pick(page, 'Source Source of rule 1', new RegExp(web));
+  await submit(page, 'Save rules');
   await expect(row(page, '5432')).toContainText(web);
 
   await tab(page, 'Outbound rules');
   await expect(row(page, '0.0.0.0/0')).toContainText('All');
-  await page.getByRole('checkbox', { name: /^Select sgr-/ }).click();
-  await button(page, 'Delete').last().click();
-  await confirm(page, 'Delete');
+  await submit(page, 'Edit outbound rules');
+  await submit(page, 'Delete rule 1');
+  await submit(page, 'Save rules');
   await expect(page.getByText('No outbound rules')).toBeVisible();
 
   // The VPC cannot be deleted before the rule that links the groups.
@@ -330,8 +348,8 @@ const pagesToCheck = {
     'vpcs/VPC/dns',
     'vpcs/VPC/tags',
     'subnets/SUBNET/route-table',
-    'route-tables/TABLE/add-route',
-    'security-groups/GROUP/add-rule?side=inbound',
+    'route-tables/TABLE/edit-routes',
+    'security-groups/GROUP/edit-rules?side=outbound',
     'network-acls/ACL/rule?side=inbound',
   ],
 };

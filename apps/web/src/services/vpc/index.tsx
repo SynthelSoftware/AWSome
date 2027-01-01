@@ -106,7 +106,11 @@ export const vpc: ServiceDefinition = {
       lists((pages) => pages.RouteTableList),
       details((pages) => pages.RouteTableDetail),
       [
-        edit('add-route', 'Add route', (pages) => pages.AddRoute),
+        page(
+          'edit-routes',
+          'Edit routes',
+          async () => (await import('./EditRoutes.tsx')).EditRoutes,
+        ),
         edit('tags', 'Edit tags', (pages) => pages.RouteTableTags),
       ],
     ),
@@ -139,7 +143,7 @@ export const vpc: ServiceDefinition = {
       lists((pages) => pages.SecurityGroupList),
       details((pages) => pages.SecurityGroupDetail),
       [
-        page('add-rule', 'Add rule', async () => (await import('./Rules.tsx')).AddGroupRule),
+        page('edit-rules', 'Edit rules', async () => (await import('./EditRules.tsx')).EditRules),
         edit('tags', 'Edit tags', (pages) => pages.SecurityGroupTags),
       ],
     ),

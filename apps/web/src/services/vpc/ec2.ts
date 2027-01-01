@@ -18,6 +18,7 @@ import { useQuery } from '@tanstack/react-query';
 import { callAws } from '../../api.ts';
 import type { Command, Runner, Step } from '../../commands.ts';
 import { useRegion } from '../../preferences.ts';
+import { revokeRules } from './rows.ts';
 
 type Output<Name extends Ec2Operation> = Name extends keyof Ec2Outputs ? Ec2Outputs[Name] : object;
 
@@ -402,19 +403,13 @@ async function revokeReferences(
         .map((rule) => rule.SecurityGroupRuleId);
       if (!ids.length) continue;
       steps.push({
-        ...revoke(group.Id, egress, ids),
+        ...revokeRules(group.Id, egress, ids),
         text: `Delete rules of security group ${label(group)} that refer to other groups`,
       });
     }
   }
   return steps;
 }
-
-export const revoke = (GroupId: string, egress: boolean, SecurityGroupRuleIds: string[]) =>
-  command(egress ? 'RevokeSecurityGroupEgress' : 'RevokeSecurityGroupIngress', {
-    GroupId,
-    SecurityGroupRuleIds,
-  });
 
 async function listRules(groupId: string, region: string, signal: AbortSignal) {
   const rules = [];

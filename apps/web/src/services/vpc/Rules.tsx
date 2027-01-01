@@ -7,26 +7,9 @@ import { useState } from 'react';
 import { useParams, useSearchParams } from 'react-router';
 import { Load } from '../../Load.tsx';
 import { ResourceTable } from '../../ResourceTable.tsx';
-import { command, pathOf, revoke, useResource, useRules } from './ec2.ts';
-import { LinkButton, Pick, ResourceLink, Stack, TextField, VpcAction, VpcForm } from './parts.tsx';
-
-const ports = (from: number | undefined, to: number | undefined) =>
-  from === undefined || from === -1 ? 'All' : from === to ? String(from) : `${from} - ${to}`;
-
-const protocolNames: Record<string, string> = {
-  '-1': 'All',
-  '1': 'ICMP',
-  '6': 'TCP',
-  '17': 'UDP',
-  '58': 'ICMPv6',
-};
-const protocolName = (protocol: string) => protocolNames[protocol] ?? protocol.toUpperCase();
-
-/** Reads "80" or "8000-8100". */
-function readPorts(text: string): [number, number] | undefined {
-  const match = /^\s*(\d+)\s*(?:-\s*(\d+)\s*)?$/.exec(text);
-  return match ? [Number(match[1]), Number(match[2] ?? match[1])] : undefined;
-}
+import { command, pathOf, useResource, useRules } from './ec2.ts';
+import { LinkButton, ResourceLink, Stack, TextField, VpcAction, VpcForm } from './parts.tsx';
+import { protocolName, readPorts, showPorts } from './ports.ts';
 
 const sideOf = (egress: boolean) => (egress ? 'outbound' : 'inbound');
 
@@ -47,7 +30,6 @@ export function GroupRules({ groupId, egress }: { groupId: string; egress: boole
       query={query}
       keyOf={(rule) => rule.SecurityGroupRuleId}
       nameOf={(rule) => rule.SecurityGroupRuleId}
-      selection="multi"
       columns={[
         { id: 'id', header: 'Rule ID', cell: (rule) => rule.SecurityGroupRuleId },
         {
@@ -59,7 +41,7 @@ export function GroupRules({ groupId, egress }: { groupId: string; egress: boole
         {
           id: 'ports',
           header: 'Port range',
-          cell: ({ FromPort, ToPort }) => ports(FromPort, ToPort),
+          cell: ({ FromPort, ToPort }) => showPorts(FromPort, ToPort),
           sortingField: 'FromPort',
         },
         {
@@ -79,158 +61,12 @@ export function GroupRules({ groupId, egress }: { groupId: string; egress: boole
           sortingField: 'Description',
         },
       ]}
-      actions={(selected) => (
-        <>
-          <VpcAction
-            button="Delete"
-            disabled={!selected.length}
-            title={`Delete ${side} rules?`}
-            commands={[
-              revoke(
-                groupId,
-                egress,
-                selected.map((rule) => rule.SecurityGroupRuleId),
-              ),
-            ]}
-            success={`Successfully deleted ${side} rules.`}
-          >
-            Traffic that only {selected.length === 1 ? 'this rule allows' : 'these rules allow'}{' '}
-            will be refused. This cannot be undone.
-          </VpcAction>
-          <LinkButton href={`${pathOf('securityGroup', groupId)}/add-rule?side=${side}`}>
-            Add rule
-          </LinkButton>
-        </>
+      actions={() => (
+        <LinkButton href={`${pathOf('securityGroup', groupId)}/edit-rules?side=${side}`}>
+          {`Edit ${side} rules`}
+        </LinkButton>
       )}
     />
-  );
-}
-
-interface RuleType {
-  value: string;
-  label: string;
-  protocol: string;
-  /** Fixed ports. Without them the user enters the ports. */
-  port?: number;
-}
-const ruleTypes: [RuleType, ...RuleType[]] = [
-  { value: 'tcp', label: 'Custom TCP', protocol: 'tcp' },
-  { value: 'udp', label: 'Custom UDP', protocol: 'udp' },
-  { value: 'icmp', label: 'All ICMP - IPv4', protocol: 'icmp', port: -1 },
-  { value: 'icmpv6', label: 'All ICMP - IPv6', protocol: 'icmpv6', port: -1 },
-  { value: 'all', label: 'All traffic', protocol: '-1' },
-  { value: 'ssh', label: 'SSH', protocol: 'tcp', port: 22 },
-  { value: 'http', label: 'HTTP', protocol: 'tcp', port: 80 },
-  { value: 'https', label: 'HTTPS', protocol: 'tcp', port: 443 },
-  { value: 'mysql', label: 'MySQL/Aurora', protocol: 'tcp', port: 3306 },
-  { value: 'postgresql', label: 'PostgreSQL', protocol: 'tcp', port: 5432 },
-];
-const peers = [
-  { value: 'ipv4', label: 'Anywhere (IPv4)' },
-  { value: 'ipv6', label: 'Anywhere (IPv6)' },
-  { value: 'cidr', label: 'Custom CIDR block' },
-  { value: 'group', label: 'Security group' },
-];
-
-export function AddGroupRule() {
-  const groupId = useParams().id!;
-  const egress = useSearchParams()[0].get('side') === 'outbound';
-  const group = useResource('securityGroup', groupId);
-  const [type, setType] = useState(ruleTypes[0]);
-  const [range, setRange] = useState('');
-  const [peer, setPeer] = useState('cidr');
-  const [cidr, setCidr] = useState('');
-  const [other, setOther] = useState('');
-  const [description, setDescription] = useState('');
-  const word = egress ? 'Destination' : 'Source';
-  const asksPorts = type.protocol !== '-1' && type.port === undefined;
-  const [from, to] = type.port === undefined ? (readPorts(range) ?? []) : [type.port, type.port];
-
-  const text = description ? { Description: description } : {};
-  const block = peer === 'ipv4' ? '0.0.0.0/0' : peer === 'ipv6' ? '::/0' : cidr;
-  const permission = {
-    IpProtocol: type.protocol,
-    ...(from !== undefined && { FromPort: from, ToPort: to }),
-    ...(peer === 'group'
-      ? { UserIdGroupPairs: [{ GroupId: other, ...text }] }
-      : block.includes(':')
-        ? { Ipv6Ranges: [{ CidrIpv6: block, ...text }] }
-        : { IpRanges: [{ CidrIp: block, ...text }] }),
-  };
-  return (
-    <VpcForm
-      title={`Add ${sideOf(egress)} rule`}
-      description={`For security group ${groupId}`}
-      submitText="Add rule"
-      commands={[
-        command(egress ? 'AuthorizeSecurityGroupEgress' : 'AuthorizeSecurityGroupIngress', {
-          GroupId: groupId,
-          IpPermissions: [permission],
-        } as never),
-      ]}
-      success={`Successfully added ${egress ? 'an outbound' : 'an inbound'} rule.`}
-      returnTo={`${pathOf('securityGroup', groupId)}?tab=${sideOf(egress)}`}
-    >
-      {(error) => {
-        const aboutPorts = error && /port/.test(error) ? error : undefined;
-        const aboutText = error && /description/.test(error) ? error : undefined;
-        const aboutPeer = aboutPorts || aboutText ? undefined : error;
-        return (
-          <Stack>
-            <FormField label="Type">
-              <Select
-                options={ruleTypes}
-                selectedOption={type}
-                onChange={({ detail }) =>
-                  setType(ruleTypes.find(({ value }) => value === detail.selectedOption.value)!)
-                }
-              />
-            </FormField>
-            {asksPorts && (
-              <TextField
-                title="Port range"
-                value={range}
-                onChange={setRange}
-                constraint="One port, such as 8080, or a range, such as 8000-8100."
-                error={aboutPorts}
-              />
-            )}
-            <FormField label={`${word} type`}>
-              <Select
-                options={peers}
-                selectedOption={peers.find(({ value }) => value === peer)!}
-                onChange={({ detail }) => setPeer(detail.selectedOption.value!)}
-              />
-            </FormField>
-            {peer === 'cidr' && (
-              <TextField
-                title={word}
-                value={cidr}
-                onChange={setCidr}
-                placeholder="10.0.0.0/16"
-                error={aboutPeer}
-              />
-            )}
-            {peer === 'group' && group.data && (
-              <Pick
-                kind="securityGroup"
-                title={word}
-                value={other}
-                onChange={setOther}
-                filter={['vpc-id', group.data.VpcId]}
-                error={aboutPeer}
-              />
-            )}
-            <TextField
-              title="Description - optional"
-              value={description}
-              onChange={setDescription}
-              error={aboutText}
-            />
-          </Stack>
-        );
-      }}
-    </VpcForm>
   );
 }
 
@@ -274,7 +110,7 @@ export function AclRules({
         {
           id: 'ports',
           header: 'Port range',
-          cell: ({ PortRange }) => ports(PortRange?.From, PortRange?.To),
+          cell: ({ PortRange }) => showPorts(PortRange?.From, PortRange?.To),
         },
         {
           id: 'source',
