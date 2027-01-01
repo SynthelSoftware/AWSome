@@ -81,6 +81,7 @@ test('edits CORS rules', async ({ page, bucket }) => {
   await save(page);
   await expect(page.getByText(/Successfully edited cross-origin/)).toBeVisible();
   await expect(page).toHaveURL(/tab=permissions/);
+  await expect(page.getByRole('button', { name: 'Save changes' })).toHaveCount(0);
   await expect(page.getByText(/"AllowedMethods"/)).toBeVisible();
   expect((await callS3('GetBucketCors', { Bucket: bucket })).CORSRules).toMatchObject([
     { AllowedMethods: ['GET'], AllowedOrigins: ['*'] },

@@ -171,6 +171,7 @@ test('runs a NAT gateway and explains what blocks a deletion', async ({ page, vp
   await submit(page, 'Cancel');
 
   await page.getByRole('link', { name: /^nat-/ }).click();
+  await page.waitForURL(/nat-gateways\/nat-/);
   const id = new URL(page.url()).pathname.split('/').at(-1)!;
   await submit(page, 'Delete');
   await page.getByLabel(/To confirm deletion/).fill(id);
