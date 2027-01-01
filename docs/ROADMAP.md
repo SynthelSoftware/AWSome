@@ -10,8 +10,8 @@ Updated: 2027-01-01
 - **Failed tests:** none. 173 unit, 49 integration and 101 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
-  - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
-    real console.
+  - All service pages follow the public AWS documentation. They have not been compared with the real
+    console.
   - CLI commands: names and options match the AWS CLI reference, and Bash quoting is tested, but they
     have not been run with the AWS CLI.
   - Floci can enforce IAM policies and security groups, but only when told to. Neither is tested.

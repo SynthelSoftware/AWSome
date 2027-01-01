@@ -9,5 +9,12 @@
   and tags, with a check that explains mistakes in policies.
 - VPC: VPCs with a resource map, subnets, route tables, internet and NAT gateways, Elastic IP
   addresses, security groups and network ACLs.
+- EC2 and EBS: instances, images, volumes, snapshots and key pairs.
+- Elastic Load Balancing and Auto Scaling: Application Load Balancers, target groups, launch templates
+  and Auto Scaling groups.
+- Lambda and CloudWatch: functions with a code editor, tests and triggers, and logs, metrics and alarms.
+- DynamoDB, SQS and SNS: tables and items, queues and messages, topics and subscriptions.
+- RDS, API Gateway and CloudFormation: databases and snapshots, REST and HTTP APIs, and stacks.
+- Updates of AWSome and Floci from the account menu, shown only when there are some.
 - Services menu, favorites and recently visited services.
 - Capability report, `npm run doctor` and single-process production mode.
