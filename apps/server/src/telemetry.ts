@@ -152,7 +152,7 @@ export function createTelemetry({
     try {
       write(state);
       console.log(
-        `${identity.displayName} shares anonymous usage data with Synthel. Turn this off in the settings, or with DO_NOT_TRACK=1.`,
+        `${identity.displayName} shares anonymous usage data with Synthel. To turn this off, set DO_NOT_TRACK=1.`,
       );
     } catch {
       state = undefined;

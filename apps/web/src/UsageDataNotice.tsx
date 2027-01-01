@@ -1,4 +1,5 @@
 import Alert from '@cloudscape-design/components/alert';
+import Box from '@cloudscape-design/components/box';
 import Button from '@cloudscape-design/components/button';
 import { useSetTelemetry, useTelemetry } from './api.ts';
 import { usePreference } from './preferences.ts';
@@ -24,8 +25,8 @@ export function UsageDataNotice() {
         </Button>
       }
     >
-      AWSome shares anonymous usage data with Synthel to help improve it. You can change this in the
-      settings at any time.
+      AWSome shares anonymous usage data with Synthel to help improve it. To turn this off later,
+      set <Box variant="code">DO_NOT_TRACK=1</Box>.
       {change.isError && ` It could not be turned off: ${change.error.message}`}
     </Alert>
   );

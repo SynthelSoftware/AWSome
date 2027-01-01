@@ -65,7 +65,7 @@ test('tells about it once, before anything is sent', async () => {
   expect(telemetry.status().enabled).toBe(true);
   expect(existsSync(file())).toBe(false);
   telemetry.started(400);
-  expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('Turn this off'));
+  expect(log).toHaveBeenCalledExactlyOnceWith(expect.stringContaining('To turn this off'));
   expect(batches).toEqual([]);
   const next = create();
   next.started(400);

@@ -1,6 +1,4 @@
 import { identity } from '@awsome/shared';
-import Alert from '@cloudscape-design/components/alert';
-import Box from '@cloudscape-design/components/box';
 import Button from '@cloudscape-design/components/button';
 import Container from '@cloudscape-design/components/container';
 import ContentLayout from '@cloudscape-design/components/content-layout';
@@ -10,10 +8,8 @@ import Input from '@cloudscape-design/components/input';
 import KeyValuePairs from '@cloudscape-design/components/key-value-pairs';
 import RadioGroup from '@cloudscape-design/components/radio-group';
 import SpaceBetween from '@cloudscape-design/components/space-between';
-import Link from '@cloudscape-design/components/link';
-import Toggle from '@cloudscape-design/components/toggle';
 import { useState } from 'react';
-import { useSetTelemetry, useSystemConfig, useTelemetry } from '../api.ts';
+import { useSystemConfig } from '../api.ts';
 import { maxName, usePreference, useTheme, type Theme } from '../preferences.ts';
 
 export function Settings() {
@@ -39,7 +35,6 @@ export function Settings() {
         <Container header={<Header variant="h2">Your name</Header>}>
           <NameSetting />
         </Container>
-        <UsageData />
         <Container
           header={
             <Header
@@ -61,54 +56,6 @@ export function Settings() {
         </Container>
       </SpaceBetween>
     </ContentLayout>
-  );
-}
-
-/** Absent when DO_NOT_TRACK is set. */
-function UsageData() {
-  const { data } = useTelemetry();
-  const change = useSetTelemetry();
-  if (!data?.available) return null;
-  return (
-    <Container
-      header={
-        <Header variant="h2" description="Helps Synthel to decide what to improve.">
-          Usage data
-        </Header>
-      }
-    >
-      <SpaceBetween size="s">
-        <Toggle
-          checked={data.enabled}
-          disabled={change.isPending}
-          onChange={({ detail }) => change.mutate(detail.checked)}
-        >
-          Share anonymous usage data with Synthel
-        </Toggle>
-        {change.isError && <Alert type="error">{change.error.message}</Alert>}
-        <ul>
-          <li>
-            Sent to PostHog in the EU: a random installation ID, system type and size, time zone,
-            the versions of AWSome, Node.js, npm, Docker and Floci, and how often each operation
-            ran, failed and how long it took.
-          </li>
-          <li>
-            Never sent: names, contents or settings of your resources, credentials, code, files,
-            environment variables or error messages.
-          </li>
-          <li>Turning this off stops it at once and forgets the ID.</li>
-        </ul>
-        {data.installationId && (
-          <Box color="text-body-secondary">
-            Installation ID: {data.installationId}. To have sent data deleted, give us this ID
-            before you turn this off.
-          </Box>
-        )}
-        <Link external href={`${identity.repositoryUrl}/blob/main/docs/TELEMETRY.md`}>
-          About usage data
-        </Link>
-      </SpaceBetween>
-    </Container>
   );
 }
 

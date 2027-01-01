@@ -160,13 +160,11 @@ test('recovers when a file of a page gets lost', async ({ page }) => {
   await expect(heading).toBeVisible();
 });
 
-test('tells about usage data and turns it off', async ({ page }) => {
-  const toggle = page.getByRole('switch', { name: /Share anonymous usage data/ });
+test('tells about usage data once and turns it off', async ({ page }) => {
   const notice = page.getByText('AWSome shares anonymous usage data');
   await page.goto('/settings');
   await expect(page.getByRole('heading', { name: 'Your name' })).toBeVisible();
   // The server of these tests runs with DO_NOT_TRACK.
-  await expect(toggle).toBeHidden();
   await expect(notice).toBeHidden();
 
   // The server side has its own tests. Here it only answers, and nothing is stored on this computer.
@@ -174,23 +172,17 @@ test('tells about usage data and turns it off', async ({ page }) => {
   await page.route('**/api/system/telemetry', async (route) => {
     const body = route.request().postDataJSON() as { enabled: boolean } | null;
     if (body) ({ enabled } = body);
-    const installationId = '7f0c2f0e-5d5b-4f0e-9a51-1f2b3c4d5e6f';
-    await route.fulfill({ json: { available: true, enabled, ...(enabled && { installationId }) } });
+    await route.fulfill({ json: { available: true, enabled } });
   });
   await page.reload();
   await expect(notice).toBeVisible();
-  await expect(toggle).toBeChecked();
-  await expect(page.getByText('Installation ID: 7f0c2f0e')).toBeVisible();
   await expectAccessible(page);
   await button(page, 'Turn off').click();
   await expect(notice).toBeHidden();
-  await expect(toggle).not.toBeChecked();
   expect(enabled).toBe(false);
 
-  // Once closed, the notice stays away.
-  await toggle.click();
-  await expect(toggle).toBeChecked();
+  enabled = true;
   await page.reload();
-  await expect(toggle).toBeChecked();
+  await expect(page.getByRole('heading', { name: 'Your name' })).toBeVisible();
   await expect(notice).toBeHidden();
 });

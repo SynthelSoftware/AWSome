@@ -3,7 +3,7 @@
 ## Decision
 
 AWSome shares anonymous usage data with its maintainers. It is on by default, announced at the first start,
-and can be turned off in the settings or with `DO_NOT_TRACK=1`.
+and can be turned off there or with `DO_NOT_TRACK=1`.
 
 - Only the local server sends it. The browser stays limited to the local server, and no analytics script
   is loaded.
