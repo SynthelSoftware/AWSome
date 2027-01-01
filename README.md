@@ -10,7 +10,7 @@ AWSome is an open-source web console for AWS emulators. It runs on your own mach
 
 [![CI](https://github.com/SynthelSoftware/AWSome/actions/workflows/ci.yml/badge.svg)](https://github.com/SynthelSoftware/AWSome/actions/workflows/ci.yml)
 [![License: Apache-2.0](https://img.shields.io/badge/license-Apache--2.0-0f766e)](LICENSE)
-[![Node.js 24+](https://img.shields.io/badge/node-24%2B-0f766e)](package.json)
+[![npm](https://img.shields.io/npm/v/@synthelsoftware/awsome?color=0f766e)](https://www.npmjs.com/package/@synthelsoftware/awsome)
 
 [Quick start](#quick-start) · [Roadmap](docs/ROADMAP.md) · [Supported operations](docs/SUPPORT_MATRIX.md) · [Contributing](CONTRIBUTING.md)
 
@@ -51,15 +51,33 @@ AWSome is in early development. The reference emulator is [Floci](https://github
 - **Keep your real account out of it.** AWS domains are always refused, `~/.aws` is never read, and credentials never reach the browser.
 - **Trust the support list.** An operation is marked as supported only after a test has run it against the emulator.
 
-## Requirements
-
-- Node.js 24 or newer, with npm
-- A Docker-compatible engine that runs Linux containers: Docker Desktop, Colima or Docker Engine
-
 ## Quick start
 
-The commands are the same on macOS, Windows and Linux. Start your Docker engine first
-(with Colima: `colima start`).
+You need Docker: Docker Desktop, Colima or Docker Engine. Start it first.
+
+**macOS, with Homebrew**
+
+```
+brew install synthelsoftware/tap/awsome
+awsome
+```
+
+**Any system, with Node.js 22.18 or newer**
+
+```
+npx @synthelsoftware/awsome
+```
+
+`pnpm dlx` and `bunx` work the same way. To keep the `awsome` command, run
+`npm install -g @synthelsoftware/awsome`.
+
+This starts the emulator and opens http://localhost:3000. The first start downloads about 800 MB.
+`awsome stop` stops the emulator and keeps its data, and `awsome --help` lists all options. When a newer
+version exists, the menu with your name shows a dot and **Update**.
+
+### From the source code
+
+This needs Node.js 24 or newer.
 
 ```
 git clone https://github.com/SynthelSoftware/AWSome.git
@@ -69,16 +87,11 @@ docker compose up -d
 npm run dev
 ```
 
-Open http://localhost:5173. If something does not work, run `npm run doctor`.
+Open http://localhost:5173. If something does not work, run `npm run doctor`. To run the built version on
+http://localhost:3000, use `npm run build` and then `npm start`. Stop the emulator with
+`docker compose down`; add `-v` to delete its data too.
 
-To run the built version as one process on http://localhost:3000, use `npm run build` and then
-`npm start`.
-
-When a newer version exists, the menu with your name shows a dot and **Update**. To find out, AWSome runs
-`git fetch` at most once an hour. Started with `npm run dev`, it checks and updates only Floci; get new
-code with `git pull` and `npm ci`.
-
-Stop the emulator with `docker compose down`; add `-v` to delete its data too.
+### What the emulator may do
 
 `compose.yaml` mounts the Docker socket so Floci can run Lambda, EC2 and similar services in
 containers. This gives the Floci container full control of your Docker engine.
@@ -92,7 +105,7 @@ containers. This gives the Floci container full control of your Docker engine.
 ## Configuration
 
 Flags win over environment variables, which win over `.env`, which wins over defaults.
-Copy `.env.example` to `.env` to start.
+In the source code, copy `.env.example` to `.env` to start. The installed command does not read `.env`.
 
 | Variable                | Flag                      | Default                 |
 | ----------------------- | ------------------------- | ----------------------- |
@@ -104,7 +117,7 @@ Copy `.env.example` to `.env` to start.
 | `MAX_UPLOAD_BYTES`      | `--max-upload-bytes`      | `5368709120` (5 GiB)    |
 |                         | `--allow-endpoint <host>` | none                    |
 
-Pass flags after `--`, for example `npm run dev -- --port 3001`. `PORT` is the local API server;
+With npm scripts, pass flags after `--`, for example `npm run dev -- --port 3001`. `PORT` is the local API server;
 the development page is always on port 5173.
 
 ### Which endpoints are allowed
@@ -133,7 +146,7 @@ every field. To find updates, it asks GitHub or npm for the newest version.
 
 - Known problems and limits are in the [roadmap](docs/ROADMAP.md) and the
   [support matrix](docs/SUPPORT_MATRIX.md).
-- If something does not work, run `npm run doctor` first.
+- If something does not work in the source code, run `npm run doctor` first.
 - For questions, problems and ideas,
   [open an issue](https://github.com/SynthelSoftware/AWSome/issues/new/choose).
 
