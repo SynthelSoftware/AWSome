@@ -4,9 +4,19 @@ export type Shell = 'bash' | 'powershell';
 
 /** Builds the AWS CLI call for an operation, for example "aws s3api put-bucket-cors ...". */
 export function cliCommand(
-  call: { service: string; operation: string; input: object; region: string; endpoint: string },
+  call: {
+    service: string;
+    operation: string;
+    input: object;
+    region: string;
+    endpoint: string;
+    /** Values inside the input that must stay out of sight. */
+    secrets?: string[] | undefined;
+  },
   shell: Shell,
 ): string {
+  const hide = (_name: string, value: unknown) =>
+    value !== '' && call.secrets?.includes(value as string) ? '<hidden>' : value;
   const options = Object.entries(call.input).flatMap(([name, value]: [string, unknown]) => {
     if (value === undefined) return [];
     // The CLI has its own names for these EC2 options.
@@ -34,7 +44,7 @@ export function cliCommand(
     }
     const flag = `--${kebab(name)}`;
     if (typeof value === 'boolean') return [value ? flag : `--no-${kebab(name)}`];
-    const text = typeof value === 'object' ? JSON.stringify(value) : String(value);
+    const text = typeof value === 'object' ? JSON.stringify(value, hide) : String(value);
     return [`${flag} ${quote(text, shell)}`];
   });
   const lineEnd = shell === 'bash' ? ' \\\n  ' : ' `\n  ';

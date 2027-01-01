@@ -11,7 +11,7 @@ interface Props {
   service: string;
   region: string;
   /** In the order they run. */
-  commands: { operation: string; input: object; service?: string }[];
+  commands: { operation: string; input: object; service?: string; secrets?: string[] }[];
 }
 
 export function CliCommand({ service, region, commands }: Props) {

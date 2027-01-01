@@ -8,6 +8,8 @@ export interface Command {
   input: object;
   /** Set when it goes to another service than the rest, such as IAM. */
   service?: string;
+  /** Values the CLI preview must not show. */
+  secrets?: string[];
 }
 /** One step of a deletion, with words for the person who confirms it. */
 export interface Step extends Command {

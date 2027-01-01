@@ -102,7 +102,10 @@ test('creates an HTTP API with a route, and changes it', async ({ page, function
 
 const template = (name: string) =>
   JSON.stringify({
-    Parameters: { Suffix: { Type: 'String' } },
+    Parameters: {
+      Suffix: { Type: 'String' },
+      Password: { Type: 'String', NoEcho: true, Default: 'default' },
+    },
     Resources: {
       Orders: {
         Type: 'AWS::SQS::Queue',
@@ -125,17 +128,21 @@ test('creates, updates and deletes a stack', async ({ page, functionName: name }
   await page.goto('/cloudformation/stacks');
   await click(page, 'Create stack');
   await writeCode(page, 'Template', template(name));
-  await expect(page.getByText('3 resource types, 1 parameters')).toBeVisible();
+  await expect(page.getByText('3 resource types, 2 parameters')).toBeVisible();
   await click(page, 'Next');
   await page.getByLabel('Stack name').fill(name);
   await click(page, 'Next');
   await expect(page.getByText('Enter a value for Suffix.')).toBeVisible();
   await page.getByLabel('Suffix').fill('one');
+  await page.getByLabel('Password').fill('my-own-secret');
   await click(page, 'Next');
   await click(page, 'Next');
   await click(page, 'Submit');
   await expect(page.getByText('Confirm that the template may do this.')).toBeVisible();
   await page.getByText('I acknowledge that AWS CloudFormation').click();
+  await click(page, 'View CLI command');
+  await expect(page.getByText('"ParameterValue":"<hidden>"')).toBeVisible();
+  await expect(page.getByText('my-own-secret')).toHaveCount(0);
   await click(page, 'Submit');
   await expect(page.getByText('CREATE_COMPLETE').first()).toBeVisible();
   await tab(page, 'Resources');
@@ -147,7 +154,7 @@ test('creates, updates and deletes a stack', async ({ page, functionName: name }
   await expect(row(page, 'Url')).toContainText(`${name}-one`);
 
   await click(page, 'Update stack');
-  await expect(page.getByText('3 resource types, 1 parameters')).toBeVisible();
+  await expect(page.getByText('3 resource types, 2 parameters')).toBeVisible();
   await click(page, 'Next');
   await page.getByLabel('Suffix').fill('two');
   await click(page, 'Next');

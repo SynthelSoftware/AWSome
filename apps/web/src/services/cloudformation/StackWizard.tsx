@@ -84,6 +84,9 @@ function StackWizard({ stack, template }: { stack?: Stack; template: string }) {
         ...change,
         EnableTerminationProtection: isProtected,
       });
+  const secrets = parameters
+    .filter(({ NoEcho }) => NoEcho)
+    .map(({ ParameterKey, DefaultValue }) => valueOf(ParameterKey, DefaultValue));
   const issue = cloudformationInputs.UpdateStack.safeParse(change).error?.issues[0];
   const empty = parameters.find(
     ({ ParameterKey, DefaultValue, NoEcho }) =>
@@ -95,7 +98,7 @@ function StackWizard({ stack, template }: { stack?: Stack; template: string }) {
   return (
     <CommandWizard
       runner={runner}
-      commands={[command]}
+      commands={[{ ...command, secrets }]}
       submitText="Submit"
       success={`Successfully started ${done} stack ${name}.`}
       returnTo={`/cloudformation/stacks/${name}`}

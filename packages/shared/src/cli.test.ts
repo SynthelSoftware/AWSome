@@ -45,6 +45,14 @@ test('never prints the password of a database', () => {
   }
 });
 
+test('hides the values it is told to, wherever they are', () => {
+  const input = { Parameters: [{ ParameterKey: 'Password', ParameterValue: 'my-own-secret' }] };
+  const call = { service: 'cloudformation', operation: 'CreateStack', region: 'r', endpoint: 'e' };
+  const text = cliCommand({ ...call, input, secrets: ['my-own-secret', ''] }, 'bash');
+  expect(text).toContain('"ParameterValue":"<hidden>"');
+  expect(text).not.toContain('my-own-secret');
+});
+
 const awkward = [
   `it's "quoted" $HOME \`date\` $(id) \\ ; & | %PATH%`,
   'line one\nline two',
