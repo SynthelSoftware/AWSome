@@ -1,7 +1,5 @@
-import { z } from 'zod';
-
-// Zod would otherwise try eval, which the production content security policy blocks.
-z.config({ jitless: true });
+import { tag, tagSet, type Tag } from './tags.ts';
+import { z } from './zod.ts';
 
 /** General purpose bucket naming rules. Floci does not enforce them, so this check matters. */
 export const bucketName = z
@@ -43,22 +41,6 @@ export const objectKey = z
   );
 const versionId = z.string().min(1).max(1024);
 
-const tag = z.strictObject({
-  Key: z
-    .string()
-    .min(1, 'Every tag needs a key.')
-    .max(128, 'A tag key must be at most 128 characters.')
-    .refine((key) => !/^aws:/i.test(key), 'A tag key must not start with "aws:".'),
-  Value: z.string().max(256, 'A tag value must be at most 256 characters.'),
-});
-const tagSet = (limit: number) =>
-  z
-    .array(tag)
-    .max(limit, `At most ${limit} tags are allowed.`)
-    .refine(
-      (tags) => new Set(tags.map(({ Key }) => Key)).size === tags.length,
-      'Tag keys must be unique.',
-    );
 export const bucketTags = tagSet(50);
 export const objectTags = tagSet(10);
 
@@ -298,7 +280,6 @@ export const objectAddress = s3Inputs.HeadObject;
 export type S3Operation = keyof typeof s3Inputs;
 /** What the browser sends, before defaults and dates are filled in. */
 export type S3Input<Name extends S3Operation> = z.input<(typeof s3Inputs)[Name]>;
-export type Tag = z.infer<typeof tag>;
 export type LifecycleRule = z.input<typeof lifecycleRules>[number];
 export type CorsRule = z.input<typeof corsRules>[number];
 export type EncryptionRule =

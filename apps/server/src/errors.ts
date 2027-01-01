@@ -59,7 +59,8 @@ export function normalizeAwsError(
         ? (httpStatusCode as ContentfulStatusCode)
         : 502,
     error: {
-      code: error.name,
+      // The SDK renames some codes: NoSuchEntity becomes NoSuchEntityException.
+      code: 'Code' in error && typeof error.Code === 'string' ? error.Code : error.name,
       // HEAD answers have no body, so the SDK has no message to give.
       message:
         error.message === 'UnknownError'
