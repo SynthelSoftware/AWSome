@@ -42,7 +42,7 @@ const document = (kind: PolicyKind, max: number) =>
     }
   });
 const managedDocument = document('identity', 6144);
-const trustDocument = document('trust', 4096);
+const trustDocument = document('trust', 8192);
 
 const Tags = tagSet(50).refine(
   (tags) => new Set(tags.map(({ Key }) => Key.toLowerCase())).size === tags.length,
@@ -70,6 +70,7 @@ export const iamInputs = {
   TagUser: z.strictObject({ UserName, Tags: newTags }),
   UntagUser: z.strictObject({ UserName, TagKeys }),
   ListGroupsForUser: z.strictObject({ UserName, ...page }),
+  GetLoginProfile: userOnly,
   DeleteLoginProfile: userOnly,
 
   ListAccessKeys: z.strictObject({ UserName, ...page }),

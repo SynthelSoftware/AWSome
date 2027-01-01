@@ -30,6 +30,7 @@ export const iamOperations: Record<IamOperation, Operation> = {
   TagUser: define('TagUser', iam.TagUserCommand),
   UntagUser: define('UntagUser', iam.UntagUserCommand),
   ListGroupsForUser: define('ListGroupsForUser', iam.ListGroupsForUserCommand),
+  GetLoginProfile: define('GetLoginProfile', iam.GetLoginProfileCommand),
   DeleteLoginProfile: define('DeleteLoginProfile', iam.DeleteLoginProfileCommand),
   ListAccessKeys: define('ListAccessKeys', iam.ListAccessKeysCommand),
   GetAccessKeyLastUsed: define('GetAccessKeyLastUsed', iam.GetAccessKeyLastUsedCommand),

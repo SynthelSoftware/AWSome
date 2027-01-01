@@ -247,5 +247,7 @@ test('attaches and inlines policies for users, groups and roles', async () => {
 });
 
 test('a missing console password can be recognised', async () => {
-  expect(await code('DeleteLoginProfile', { UserName: await createUser() })).toBe('NoSuchEntity');
+  const UserName = await createUser();
+  expect(await code('GetLoginProfile', { UserName })).toBe('NoSuchEntity');
+  expect(await code('DeleteLoginProfile', { UserName })).toBe('NoSuchEntity');
 });
