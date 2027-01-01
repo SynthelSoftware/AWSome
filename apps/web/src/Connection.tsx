@@ -32,7 +32,8 @@ export function ConnectionAlert() {
     return (
       <Alert type="error" header="The local server is not responding" action={retry}>
         {status.error.message} Check the terminal where you started it. If it stopped, start it
-        again with <Box variant="code">npm run dev</Box>.
+        again with <Box variant="code">awsome</Box>, or with <Box variant="code">npm run dev</Box>{' '}
+        in the source code.
       </Alert>
     );
   }
@@ -55,7 +56,8 @@ export function ConnectionAlert() {
       <ul>
         <li>
           If Floci is not running, start your Docker engine, then run{' '}
-          <Box variant="code">docker compose up -d</Box> in the project folder.
+          <Box variant="code">awsome</Box> again, or <Box variant="code">docker compose up -d</Box>{' '}
+          in the source code.
         </li>
         <li>
           If it runs somewhere else, set <Box variant="code">AWS_ENDPOINT_URL</Box> and restart the

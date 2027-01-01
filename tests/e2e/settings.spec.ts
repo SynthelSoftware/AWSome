@@ -138,3 +138,24 @@ test('offers every region with its local time', async ({ page }) => {
   await regions.filter({ hasText: 'São Paulo' }).click();
   await expect(button(page, 'Region: sa-east-1')).toBeVisible();
 });
+
+test('recovers when a file of a page gets lost', async ({ page }) => {
+  const file = '**/assets/cloudwatch-*.js';
+  const heading = page.getByRole('heading', { name: 'This page could not be shown' });
+  let requests = 0;
+  await page.route(file, (route) => (requests++ ? route.continue() : route.abort()));
+  await page.goto('/cloudwatch/log-groups');
+  await expect(button(page, 'Create log group')).toBeVisible();
+  expect(requests).toBeGreaterThan(1);
+
+  // A file that stays away must not reload the page forever.
+  await page.unroute(file);
+  await page.route('**/assets/Settings-*.js', (route) => route.abort());
+  await page.goto('/settings');
+  await expect(heading).toBeVisible();
+  let loads = 0;
+  page.on('load', () => loads++);
+  await page.waitForTimeout(2000);
+  expect(loads).toBe(0);
+  await expect(heading).toBeVisible();
+});

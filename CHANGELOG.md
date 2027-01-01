@@ -35,6 +35,7 @@ than Chrome were not tested.
 ### Fixed
 
 - An update starts every container that the new version brings.
+- A page whose files got lost on the way, such as during a network change, loads again by itself.
 - The AWS CLI command for launching EC2 instances uses an option that the AWS CLI accepts.
 
 ### Security
