@@ -1,6 +1,5 @@
 import http from 'node:http';
 import https from 'node:https';
-import { buffer } from 'node:stream/consumers';
 import { lambdaInputs, maxZipBytes } from '@awsome/shared';
 import { directOperations } from '../../direct.ts';
 import type { TrustedEndpoint } from '../../endpoint.ts';
@@ -61,18 +60,26 @@ export const lambdaOperations = {
 
 /** Only the path of the link counts: the request always goes to the trusted endpoint. */
 async function download(location: string, { url, agent }: TrustedEndpoint, signal: AbortSignal) {
-  const { pathname, search } = new URL(location);
+  const link = new URL(location);
+  const target = new URL(url);
+  // Joining them as text would read a path that starts with // as another host.
+  target.pathname = link.pathname;
+  target.search = link.search;
   const { get } = url.protocol === 'https:' ? https : http;
   const response = await new Promise<http.IncomingMessage>((resolve, reject) => {
-    get(new URL(`${pathname}${search}`, url), { agent, signal }, resolve).on('error', reject);
+    get(target, { agent, signal }, resolve).on('error', reject);
   });
   if (response.statusCode !== 200) {
     response.resume();
     throw new Error(`The code could not be read: HTTP ${response.statusCode}.`);
   }
-  if (Number(response.headers['content-length']) > maxZipBytes) {
-    response.destroy();
-    throw new Error('The code is larger than 10 MB, too large to show here.');
+  const parts: Buffer[] = [];
+  let size = 0;
+  for await (const part of response as AsyncIterable<Buffer>) {
+    size += part.length;
+    // Leaving the loop also closes the connection.
+    if (size > maxZipBytes) throw new Error('The code is larger than 10 MB.');
+    parts.push(part);
   }
-  return (await buffer(response)).toString('base64');
+  return Buffer.concat(parts).toString('base64');
 }

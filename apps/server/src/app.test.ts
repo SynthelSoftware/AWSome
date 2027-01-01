@@ -217,3 +217,40 @@ test.each([
   expect(response.status).toBe(status);
   expect(await response.json()).toMatchObject({ error: { code } });
 });
+
+/** What GetFunctionCode answers when the emulator gives this link and serves this code. */
+async function codeFrom(link: string, code: Buffer | string) {
+  const paths: (string | undefined)[] = [];
+  const server = http.createServer(({ url }, response) => {
+    paths.push(url);
+    if (!url?.includes('/functions/')) {
+      // Written in two parts, so that no size is stated.
+      response.write(code);
+      return response.end();
+    }
+    response.setHeader('content-type', 'application/json');
+    response.end(JSON.stringify({ Configuration: {}, Code: { Location: link } }));
+  });
+  servers.push(server);
+  await new Promise<void>((resolve) => server.listen(0, '127.0.0.1', resolve));
+  const { port } = server.address() as AddressInfo;
+  const response = await appFor(`http://127.0.0.1:${port}`).request('/api/lambda/GetFunctionCode', {
+    method: 'POST',
+    headers: { host: 'localhost', origin: 'http://localhost', [regionHeader]: 'eu-west-1' },
+    body: JSON.stringify({ FunctionName: 'f' }),
+  });
+  return { status: response.status, body: await response.json(), path: paths.at(-1) };
+}
+
+test.each(['http://x//127.0.0.1:1/code?a=1', 'http://x/\\127.0.0.1:1/code?a=1'])(
+  'a code link never leads to another server: %s',
+  async (link) => {
+    const { body, path } = await codeFrom(link, 'zip');
+    expect(body).toEqual({ zip: Buffer.from('zip').toString('base64') });
+    expect(path).toBe('//127.0.0.1:1/code?a=1');
+  },
+);
+
+test('code of an unstated size is read only up to the limit', async () => {
+  expect((await codeFrom('http://x/code', Buffer.alloc(11 * 1024 * 1024))).status).toBe(502);
+});

@@ -39,7 +39,13 @@ test('--allow-endpoint trusts private hosts but never AWS, public or metadata ad
   expect(() => trustEndpoint('http://floci:4566', ['floci'])).not.toThrow();
   expect(() => trustEndpoint('http://192.168.1.5', ['192.168.1.5'])).not.toThrow();
   expect(() => trustEndpoint('http://[fd00::1]', ['fd00::1'])).not.toThrow();
-  for (const host of ['169.254.169.254', '8.8.8.8', 's3.amazonaws.com', '0.0.0.0']) {
+  for (const host of [
+    '169.254.169.254',
+    '[fd00:ec2::254]',
+    '8.8.8.8',
+    's3.amazonaws.com',
+    '0.0.0.0',
+  ]) {
     expect(() => trustEndpoint(`http://${host}`, [host])).toThrow();
   }
 });
@@ -85,4 +91,12 @@ test('checks the resolved address when it connects', async () => {
     server.closeAllConnections();
     server.close();
   }
+});
+
+test('the agent refuses other IP addresses, which skip the name lookup', async () => {
+  const { agent } = trustEndpoint('http://localhost:4566');
+  const failure = await new Promise((resolve) => {
+    http.get('http://169.254.169.254/', { agent }, resolve).on('error', resolve);
+  });
+  expect(failure).toMatchObject({ code: 'EndpointNotAllowed' });
 });

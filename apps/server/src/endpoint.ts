@@ -30,6 +30,9 @@ privateNetworks.addSubnet('10.0.0.0', 8, 'ipv4');
 privateNetworks.addSubnet('172.16.0.0', 12, 'ipv4');
 privateNetworks.addSubnet('192.168.0.0', 16, 'ipv4');
 privateNetworks.addSubnet('fc00::', 7, 'ipv6');
+// Inside the private range, but AWS serves machine credentials there.
+const metadata = new net.BlockList();
+metadata.addSubnet('fd00:ec2::', 32, 'ipv6');
 
 export class EndpointError extends Error {
   readonly code = 'EndpointNotAllowed';
@@ -91,17 +94,27 @@ export function trustEndpoint(
   }
 
   const permitted = (address: string) =>
-    matches(loopback, address) || (!local && matches(privateNetworks, address));
+    matches(loopback, address) ||
+    (!local && matches(privateNetworks, address) && !matches(metadata, address));
   // Node skips DNS lookup for IP literals, so they are checked here instead.
   if (net.isIP(host) && !permitted(host)) {
     throw new EndpointError(`${host} is not a private or loopback address.`);
   }
 
   const options: http.AgentOptions = { keepAlive: true, lookup: guardedLookup(permitted) };
-  return {
-    url,
-    agent: url.protocol === 'https:' ? new https.Agent(options) : new http.Agent(options),
+  const agent = url.protocol === 'https:' ? new https.Agent(options) : new http.Agent(options);
+  // The lookup is skipped for IP addresses, so a request to another one is stopped here.
+  const connect = agent.createConnection.bind(agent);
+  agent.createConnection = (target, callback) => {
+    if (!target.host || !net.isIP(target.host) || permitted(target.host)) {
+      return connect(target, callback);
+    }
+    const error = new EndpointError(`${target.host} is not an allowed address.`);
+    // The callback's type asks for a connection even when there is none.
+    callback?.(error, undefined as never);
+    return undefined;
   };
+  return { url, agent };
 }
 
 export function guardedLookup(permitted: (address: string) => boolean): net.LookupFunction {
