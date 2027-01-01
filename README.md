@@ -15,7 +15,7 @@ AWSome is an open-source web console for AWS emulators. It runs on your own mach
 [Quick start](#quick-start) · [Roadmap](docs/ROADMAP.md) · [Supported operations](docs/SUPPORT_MATRIX.md) · [Contributing](CONTRIBUTING.md)
 
 <picture>
-  <source media="(prefers-color-scheme: dark)" srcset="docs/console-dark.png">
+  <source media="(prefers-color-scheme: dark)" srcset="docs/console.png">
   <img src="docs/console.png" alt="The resource map of a VPC in AWSome, with the route table, internet access and network ACL of each subnet">
 </picture>
 
