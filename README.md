@@ -83,6 +83,12 @@ Stop the emulator with `docker compose down`; add `-v` to delete its data too.
 `compose.yaml` mounts the Docker socket so Floci can run Lambda, EC2 and similar services in
 containers. This gives the Floci container full control of your Docker engine.
 
+- Run only code you trust in the emulator. Functions and instances can use everything Floci offers, and
+  some Docker setups, such as Colima, also share your home folder.
+- Websites cannot use the emulator: a small guard in front of port 4566 accepts only local names and
+  pages. Floci's own console is turned off.
+- There is no sign-in. Every program and every user of this computer can use AWSome and the emulator.
+
 ## Configuration
 
 Flags win over environment variables, which win over `.env`, which wins over defaults.

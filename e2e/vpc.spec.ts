@@ -335,6 +335,7 @@ test('manages network ACL rules and gives a subnet another ACL', async ({ page, 
   await submit(page, 'Edit network ACL association');
   await pick(page, 'Network ACL', /strict/);
   await submit(page, 'Save changes');
+  await expect(page.getByText('Successfully edited the network ACL association.')).toBeVisible();
   await page.goto(`/vpc/subnets/${SubnetId}?tab=acl`);
   await expect(row(page, 'strict')).toBeVisible();
 

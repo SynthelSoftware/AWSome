@@ -11,4 +11,5 @@ an endpoint the user did not allow, or for credentials to leave the server. The 
 in [the security decision record](docs/decisions/0002-local-security-model.md).
 
 `compose.yaml` gives the Floci container access to your Docker engine. This is a documented
-trade-off, not a vulnerability.
+trade-off, not a vulnerability. Websites are kept away from the emulator by
+[a guard](docs/decisions/0004-emulator-guard.md); a way around it is a vulnerability.

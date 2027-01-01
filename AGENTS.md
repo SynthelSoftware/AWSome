@@ -62,6 +62,7 @@ Do not create more packages until a second backend exists.
   domains. Check the resolved address at connection time, not only the hostname. Never follow redirects.
 - Bind to `127.0.0.1`. Validate Host and Origin. Protect writes against CSRF. Limit body sizes.
 - Never read `~/.aws` or use the SDK default credential chain.
+- The emulator's port is published only through `scripts/guard.ts`, which keeps websites out.
 - Never log or return credentials. Sanitize errors before returning them.
 - Validate all input with Zod on the server. Never render API responses as HTML.
 

@@ -7,7 +7,7 @@ Updated: 2027-01-01
 - **Approved phases:** 4 to 8, in order, with a report after each.
 - **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5, 6, 7 and 8.
 - **Next action:** none approved. Waiting for screenshots of the real console to compare pages with.
-- **Failed tests:** none. 173 unit, 49 integration and 101 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 199 unit, 50 integration and 101 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - All service pages follow the public AWS documentation. They have not been compared with the real
@@ -41,6 +41,7 @@ Updated: 2027-01-01
   - Users and roles are created in steps, as in the AWS console.
   - Update gets the newest `main` with Git, and the Floci version in `compose.yaml`, which is the one the
     tests ran with, not always Floci's newest. In development mode it updates only Floci.
+  - A guard stands in front of Floci's port, see ADR 0004. Floci's own console stays off.
   - The user's name is asked once for each browser and stays there.
   - "VPC and more" starts with the values of the example in the AWS documentation. AWS does not publish
     its naming pattern, so the names are AWSome's own. It does not offer IPv6 or VPC endpoints.

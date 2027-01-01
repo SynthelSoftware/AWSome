@@ -1,14 +1,42 @@
 services:
-  floci:
-    image: floci/floci:2.8.0
+  # The emulator answers any website, so only this small filter is reachable from the computer.
+  guard:
+    image: node:22-alpine@sha256:83d923b3c7447fd998cbada9d918d67f64efc7375a104f4ce681f0e8cd496400
+    command: node /guard.ts
+    user: node
     ports:
       - '127.0.0.1:4566:4566'
+    environment:
+      GUARD_TARGET: floci
+    volumes:
+      - ./scripts/guard.ts:/guard.ts:ro
+    read_only: true
+    cap_drop: [ALL]
+    security_opt: ['no-new-privileges:true']
+    mem_limit: 256m
+    pids_limit: 100
+    depends_on:
+      floci:
+        condition: service_healthy
+    healthcheck:
+      test: wget -q -O /dev/null http://127.0.0.1:4566/_floci/health
+      interval: 10s
+      start_period: 10s
+      start_interval: 500ms
+
+  floci:
+    image: floci/floci:2.8.0@sha256:092a38326ddcdee9f9c07bb1d192835951337ae7233e3c47c4e3939790a0bfea
+    # Port 4566 is left out on purpose: see guard.
+    ports:
       # Listeners of load balancers. Change the left side if another program uses these.
       - '127.0.0.1:8080-8089:8080-8089'
       # RDS databases. Floci gives each one the next port.
       - '127.0.0.1:7001-7099:7001-7099'
     environment:
       FLOCI_STORAGE_MODE: hybrid
+      # Floci's own console has no protection against websites.
+      FLOCI_SERVICES_UI_ENABLED: 'false'
+      FLOCI_DOCKER_PUBLISHED_PORT_BIND_ADDRESS: 127.0.0.1
       # FLOCI_RUN_AS_ROOT: "true"  # if Docker socket access is denied
     volumes:
       - floci-data:/app/data
