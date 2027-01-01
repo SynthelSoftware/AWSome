@@ -6,9 +6,8 @@ Updated: 2027-01-01
 
 - **Approved phases:** 4 to 8, in order, with a report after each.
 - **Completed:** Phases 0A, 0B, 1, 2, 3, 4, 5, 6, 7 and 8.
-- **Next action:** none approved. Waiting for the owner: publishing the RDS ports, and comparing pages with
-  the real console.
-- **Failed tests:** none. 169 unit, 47 integration and 98 browser tests pass, and the smoke test passes.
+- **Next action:** none approved. Waiting for screenshots of the real console to compare pages with.
+- **Failed tests:** none. 170 unit, 49 integration and 101 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
   - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
@@ -24,8 +23,7 @@ Updated: 2027-01-01
     once EC2 or VPC was opened.
   - Floci runs as a non-root user and may be denied the Docker socket. S3 does not need the socket;
     Docker-backed services such as EC2, Lambda and RDS do.
-  - `compose.yaml` publishes ports 4566 and 8080 to 8089. RDS endpoints (7001-7099) are not
-    published, so only other containers reach the databases.
+  - `compose.yaml` publishes ports 4566, 7001 to 7099 for databases and 8080 to 8089 for load balancers.
   - Run only one Floci on a Docker engine. After a second one was started and stopped, the first had lost
     its VPC networks and could not launch instances until it was restarted.
 - **Decisions:**

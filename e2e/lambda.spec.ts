@@ -1,3 +1,4 @@
+import { request } from 'node:http';
 import { strToU8, zipSync } from 'fflate';
 import { expect, type Page } from '@playwright/test';
 import {
@@ -99,6 +100,53 @@ test('runs a function and shows its log', async ({ page, functionName }) => {
   await page.getByRole('link', { name: `/aws/lambda/${functionName}` }).click();
   await click(page, 'Search log group');
   await expect(row(page, 'Received').first()).toContainText('42');
+});
+
+/** With the name of the API in the Host header, so the test needs no name server. */
+const get = (address: string) =>
+  new Promise<string>((resolve, reject) => {
+    const { host, pathname } = new URL(address);
+    const options = { host: 'localhost', port: 4566, path: pathname, headers: { host } };
+    request(options, (response) => {
+      let text = `${response.statusCode} `;
+      response.setEncoding('utf8').on('data', (part: string) => (text += part));
+      response.on('end', () => resolve(text));
+    })
+      .on('error', reject)
+      .end();
+  });
+
+test('REST and HTTP APIs answer with a function', async ({ page, functionName }) => {
+  test.skip(!process.env.CI && !process.env.AWSOME_LAMBDA_IMAGES, 'Needs a large download.');
+  test.setTimeout(300_000);
+  await createFunction(page, functionName);
+
+  await page.goto('/apigateway/create-api');
+  await page.getByLabel('API name').fill(`${functionName}-http`);
+  await page.getByText('Add an integration and a route now').click();
+  await pick(page, /^Lambda function/, functionName);
+  await page.getByLabel('Resource path').fill('/hello');
+  await click(page, 'Create');
+  await page.getByRole('link', { name: `${functionName}-http`, exact: true }).click();
+  await expect(row(page, 'ANY /hello')).toContainText(`Lambda: ${functionName}`);
+  await tab(page, 'Stages');
+  const first = await row(page, 'default').getByRole('link').getAttribute('href');
+  const answers = (address: string) =>
+    expect.poll(() => get(address), { timeout: 90_000 }).toMatch(/^200 .*Hello from AWSome/);
+  await answers(`${first}hello`);
+
+  await page.goto('/apigateway/create-api');
+  await page.getByRole('radio', { name: 'REST API' }).check();
+  await page.getByLabel('API name').fill(`${functionName}-rest`);
+  await click(page, 'Create API');
+  await click(page, 'Create method');
+  await pick(page, /^Lambda function/, functionName);
+  await click(page, 'Create method');
+  await expect(row(page, 'GET')).toContainText(`Lambda: ${functionName}`);
+  await button(page, 'Deploy API').first().click();
+  await page.getByLabel('Stage name').fill('dev');
+  await click(page, 'Deploy');
+  await answers((await row(page, 'dev').getByRole('link').getAttribute('href'))!);
 });
 
 test('creates a log group and searches it', async ({ page, functionName }) => {

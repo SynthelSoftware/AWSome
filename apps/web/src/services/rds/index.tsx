@@ -14,8 +14,8 @@ const help = (
       image. Instance class, storage size and encryption are kept but change nothing.
     </p>
     <p>
-      The endpoint is an address inside Docker: other containers reach it, programs on your computer
-      may not.
+      The endpoint is an address inside Docker, for other containers. Programs on your computer use
+      localhost with the same port, which the compose file of AWSome opens for 7001 to 7099.
     </p>
   </HelpPanel>
 );

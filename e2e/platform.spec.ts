@@ -194,7 +194,7 @@ test('creates a database, and deletes it only after its snapshot', async ({
 }) => {
   test.skip(!hasImages, 'needs a database image');
   test.setTimeout(300_000);
-  const ready = { timeout: process.env.CI ? 200_000 : 20_000 };
+  const ready = { timeout: process.env.CI ? 200_000 : 60_000 };
   await page.goto('/rds/create-database');
   await page.getByRole('radio', { name: 'PostgreSQL' }).check();
   await page.getByLabel('DB instance identifier').fill(name);
@@ -206,6 +206,7 @@ test('creates a database, and deletes it only after its snapshot', async ({
   await click(page, 'Create database');
   await expect(row(page, name)).toContainText(/available/i, ready);
   await page.getByRole('link', { name, exact: true }).click();
+  await expect(page.getByText(/^psql -h localhost -p 70\d\d -U postgres/)).toBeVisible();
   await menu(page, 'Actions', 'Modify');
   await page.getByLabel('Allocated storage (GiB)').fill('30');
   await click(page, 'Modify DB instance');

@@ -91,7 +91,7 @@ export const apigatewayInputs = {
       const message =
         type === 'HTTP_PROXY' && !url.safeParse(uri).success
           ? 'Enter a URL that begins with http or https.'
-          : type === 'AWS_PROXY' && !/:lambda:[^/]+\/functions\/arn:/.test(uri)
+          : type === 'AWS_PROXY' && !/:lambda:path\/[\d-]+\/functions\/arn:/.test(uri)
             ? 'Choose a function.'
             : undefined;
       if (message) context.addIssue({ code: 'custom', message, path: ['uri'] });

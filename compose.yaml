@@ -5,6 +5,8 @@ services:
       - '127.0.0.1:4566:4566'
       # Listeners of load balancers. Change the left side if another program uses these.
       - '127.0.0.1:8080-8089:8080-8089'
+      # RDS databases. Floci gives each one the next port.
+      - '127.0.0.1:7001-7099:7001-7099'
     environment:
       FLOCI_STORAGE_MODE: hybrid
       # FLOCI_RUN_AS_ROOT: "true"  # if Docker socket access is denied

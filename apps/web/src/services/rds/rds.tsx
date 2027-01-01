@@ -5,6 +5,8 @@ import {
   type DbSnapshot,
   type RdsOutputs,
 } from '@awsome/shared';
+import CopyToClipboard from '@cloudscape-design/components/copy-to-clipboard';
+import { useSystemConfig } from '../../api.ts';
 import { serviceApi } from '../../aws.tsx';
 import { EditButton, tagsTab } from '../../Detail.tsx';
 import { Stack } from '../../fields.tsx';
@@ -175,12 +177,35 @@ export const databases: Kind<DbInstance> = {
 
 function Access({ item }: { item: DbInstance }) {
   const { Address, Port } = item.Endpoint ?? {};
+  const emulator = useSystemConfig().data?.endpoint;
+  // The endpoint is an address inside Docker. The emulator's own host publishes the same port.
+  const host = emulator && new URL(emulator).hostname;
+  const client =
+    item.Engine === 'postgres'
+      ? `psql -h ${host} -p ${Port} -U ${item.MasterUsername} -d ${item.DBName ?? 'postgres'}`
+      : `mysql -h ${host} -P ${Port} --protocol=tcp -u ${item.MasterUsername} -p ${item.DBName ?? ''}`.trim();
   return (
     <Settings
       title="Connectivity & security"
       items={[
         { label: 'Endpoint', value: Address ?? '-' },
         { label: 'Port', value: Port ?? '-' },
+        ...(host && Port
+          ? [
+              {
+                label: 'Connect from this computer',
+                value: (
+                  <CopyToClipboard
+                    variant="inline"
+                    textToCopy={client}
+                    textToDisplay={client}
+                    copySuccessText="Command copied"
+                    copyErrorText="The command could not be copied"
+                  />
+                ),
+              },
+            ]
+          : []),
         { label: 'Publicly accessible', value: yes(item.PubliclyAccessible) },
         { label: 'VPC', value: item.DBSubnetGroup?.VpcId ?? '-' },
         { label: 'Subnet group', value: item.DBSubnetGroup?.DBSubnetGroupName ?? '-' },
