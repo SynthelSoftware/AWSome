@@ -22,7 +22,7 @@ Work only on the approved phase. Stop at the end of each phase and wait for expl
   platforms. No compilation during install.
 - Never include AWS logos, icons, console code, screenshots or copied documentation.
   Reference screenshots go in the gitignored `/reference` folder.
-- Before building a service, ask the user for reference screenshots of its list, create and detail pages.
+- Build pages from the public AWS documentation. Use reference screenshots when the user provides them.
 - Never invent AWS defaults. Check the official documentation.
 
 ## Stack

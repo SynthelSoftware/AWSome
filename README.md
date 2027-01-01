@@ -8,7 +8,8 @@ An unofficial local console for AWS emulators.
 
 **Early development.** With [Floci](https://github.com/floci-io/floci) as the emulator, you can manage
 S3: buckets, folders, uploads and downloads, versions, tags, encryption, public access, policies, CORS
-and lifecycle rules, and IAM: users, groups, roles, policies and access keys. Other services are not
+and lifecycle rules; IAM: users, groups, roles, policies and access keys; and VPC: subnets, route
+tables, gateways, security groups and network ACLs. Other services are not
 available yet. See the [roadmap](docs/ROADMAP.md).
 
 ## Requirements

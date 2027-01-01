@@ -4,21 +4,24 @@
 
 Updated: 2027-01-01
 
-- **Approved phase:** 2 (IAM), built and awaiting review. Phase 3 is not approved.
-- **Completed:** Phases 0A, 0B, 1 and 2, except the code of conduct.
+- **Approved phase:** 3 (VPC), built and awaiting review. Phase 4 is not approved.
+- **Completed:** Phases 0A, 0B, 1, 2 and 3, except the code of conduct.
 - **In progress:** nothing.
-- **Failed tests:** none. 111 unit, 22 integration and 44 browser tests pass, and the smoke test passes.
+- **Failed tests:** none. 122 unit, 28 integration and 61 browser tests pass, and the smoke test passes.
   5 PowerShell quoting tests are skipped on machines without PowerShell.
 - **Not verified:**
-  - CI has never run because nothing is pushed, so Windows and Linux are untested.
-  - The S3 and IAM pages follow the public AWS documentation. They have not been compared with the
+  - CI passed on macOS, Windows and Linux for the Phase 2 code. Phase 3 is not pushed, so it has run
+    only on macOS.
+  - The S3, IAM and VPC pages follow the public AWS documentation. They have not been compared with the
     real console.
   - CLI commands: names and options match the AWS CLI reference, and Bash quoting is tested, but they
     have not been run with the AWS CLI.
-  - Floci can enforce IAM policies, but only when told to. That mode is not tested.
+  - Floci can enforce IAM policies and security groups, but only when told to. Neither is tested.
+  - NAT gateway states other than available: Floci creates and deletes them at once.
 - **Known issues:**
   - typescript-eslint 8.79.0 supports TypeScript below 6.1, so TypeScript is held at 6.0.3, not 7.
-  - Cloudscape makes the first load large: about 365 kB of JS and 223 kB of CSS, gzipped.
+  - Cloudscape makes the first load large: about 413 kB of JS and 223 kB of CSS, gzipped.
+  - The EC2 SDK client is large: the idle server grew from about 135 MB to 204 MB.
   - Floci runs as a non-root user and may be denied the Docker socket. S3 does not need the socket;
     Docker-backed services such as EC2, Lambda and RDS do.
   - `compose.yaml` publishes only port 4566. RDS endpoints (7001-7099) need more ports in Phase 7.
@@ -35,8 +38,13 @@ Updated: 2027-01-01
   - Not in the Phase 2 list and not offered: console passwords, MFA, permissions boundaries, instance
     profiles, identity providers and renaming users.
   - Users and roles get their permissions after creation, not in a wizard.
+  - Pages are built from the public AWS documentation for every service, without screenshots.
+  - Deleting a VPC first deletes what belongs to it, as the AWS console does. The dialog lists every
+    step, and network interfaces, such as those of NAT gateways, block it.
+  - Not in the Phase 3 list and not offered: the "VPC and more" wizard, IPv6 and secondary CIDR blocks
+    for VPCs and subnets, peering, endpoints, DHCP options, flow logs and changing the main route table.
   - Node.js runs the server's TypeScript directly, so the server has no build step yet.
-- **Next action:** user reviews Phase 2, then decides about the first public release and Phase 3 (VPC).
+- **Next action:** user reviews Phase 3, then decides about pushing it, making the repository public and Phase 4 (EC2).
 
 ## Phase 0A: Foundation
 
@@ -126,17 +134,17 @@ Stop for review afterwards.
 
 ## Phase 3: VPC
 
-- [ ] VPCs.
-- [ ] Subnets.
-- [ ] Route tables.
-- [ ] Internet gateways.
-- [ ] NAT gateways.
-- [ ] Security groups.
-- [ ] Network ACLs.
-- [ ] Resource relationships.
-- [ ] Integration tests.
-- [ ] Playwright workflows.
-- [ ] Performance report.
+- [x] VPCs.
+- [x] Subnets.
+- [x] Route tables.
+- [x] Internet gateways.
+- [x] NAT gateways.
+- [x] Security groups.
+- [x] Network ACLs.
+- [x] Resource relationships.
+- [x] Integration tests.
+- [x] Playwright workflows.
+- [x] Performance report.
 
 Stop for review afterwards.
 
