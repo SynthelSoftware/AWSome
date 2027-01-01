@@ -23,6 +23,7 @@ All notable changes are listed here. The format is based on
 - RDS, API Gateway and CloudFormation: databases and snapshots, REST and HTTP APIs, and stacks.
 - Updates of AWSome and Floci from the account menu, shown only when there are some.
 - All 34 standard AWS Regions, with the local time of each.
+- One package for npm, pnpm, Yarn, Bun and Homebrew, whose command starts everything. Not published yet.
 - Services menu, favorites and recently visited services.
 - Capability report, `npm run doctor` and single-process production mode.
 

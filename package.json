@@ -24,8 +24,10 @@
     "test:integration": "vitest run --config vitest.integration.config.ts",
     "test:e2e": "playwright test",
     "test:smoke": "node tests/smoke/startup.ts",
+    "test:package": "node tests/smoke/package.ts",
     "test:update": "node tests/smoke/update.ts",
-    "build": "npm run build -w @awsome/web"
+    "build": "npm run build -w @awsome/web",
+    "package": "node scripts/package.ts"
   },
   "devDependencies": {
     "@axe-core/playwright": "^4.14.1",

@@ -4,6 +4,6 @@ export const identity = {
   packageName: '@synthel/awsome',
   logoText: 'AWSome',
   tagline: 'An unofficial local console for AWS emulators.',
-  version: '0.0.0',
-  repositoryUrl: 'https://github.com/SynthelSoftware/awsome',
+  version: '0.1.0',
+  repositoryUrl: 'https://github.com/SynthelSoftware/AWSome',
 } as const;

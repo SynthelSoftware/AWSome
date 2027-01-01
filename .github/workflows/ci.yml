@@ -30,6 +30,45 @@ jobs:
       - run: npm run test:smoke
       - run: npm run test:update
 
+  # Installs the package like a user does, with the oldest supported Node.js.
+  package:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run package
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
+        with:
+          node-version: 22
+      - run: npm run test:package -- npm
+      - run: npm run test:package -- pnpm
+      - run: npm run test:package -- yarn
+      - run: npm run test:package -- bun
+      - if: runner.os == 'Linux'
+        name: Start the emulator with one command, and stop it
+        run: |
+          npm run test:package -- npm --emulator
+          node dist/package/cli.js stop
+          test -z "$(docker compose -p awsome ps --quiet)"
+      - if: runner.os == 'macOS'
+        name: Install with Homebrew
+        run: |
+          brew tap-new --no-git synthel/test
+          tap="$(brew --repository synthel/test)"
+          sed "s|url \".*/|url \"file://$PWD/dist/|" dist/awsome.rb > "$tap/Formula/awsome.rb"
+          brew install synthel/test/awsome
+          brew test synthel/test/awsome
+          awsome --version
+
   integration:
     runs-on: ubuntu-latest
     timeout-minutes: 30

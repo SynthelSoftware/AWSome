@@ -43,17 +43,19 @@ validate all input on the server.
 
 ## Commands
 
-| Command                             | Purpose                                                          |
-| ----------------------------------- | ---------------------------------------------------------------- |
-| `docker compose up -d`              | Start the emulator. `docker compose down` stops it               |
-| `npm run dev`                       | API on port 3000 and the web app on http://localhost:5173        |
-| `npm run build`, `npm start`        | Production mode on http://localhost:3000                         |
-| `npm run typecheck`, `npm run lint` | Static checks. `npm run format` fixes formatting                 |
-| `npm test`                          | Unit tests                                                       |
-| `npm run test:integration`          | Against the running emulator                                     |
-| `npm run test:e2e`                  | Browser tests. Needs a build, the emulator and Google Chrome     |
-| `npm run test:smoke`                | Production startup. Needs a build                                |
-| `npm run test:update`               | Updates a temporary copy of the last commit from start to finish |
-| `npm run doctor`                    | Finds setup problems                                             |
+| Command                             | Purpose                                                                              |
+| ----------------------------------- | ------------------------------------------------------------------------------------ |
+| `docker compose up -d`              | Start the emulator. `docker compose down` stops it                                   |
+| `npm run dev`                       | API on port 3000 and the web app on http://localhost:5173                            |
+| `npm run build`, `npm start`        | Production mode on http://localhost:3000                                             |
+| `npm run typecheck`, `npm run lint` | Static checks. `npm run format` fixes formatting                                     |
+| `npm test`                          | Unit tests                                                                           |
+| `npm run test:integration`          | Against the running emulator                                                         |
+| `npm run test:e2e`                  | Browser tests. Needs a build, the emulator and Google Chrome                         |
+| `npm run test:smoke`                | Production startup. Needs a build                                                    |
+| `npm run package`                   | Builds the package for npm and Homebrew in `dist`                                    |
+| `npm run test:package`              | Installs that package and starts it. Add `-- npm --emulator` to include the emulator |
+| `npm run test:update`               | Updates a temporary copy of the last commit from start to finish                     |
+| `npm run doctor`                    | Finds setup problems                                                                 |
 
 Do not run the integration and browser tests at the same time.
