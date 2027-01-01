@@ -144,8 +144,6 @@ Read [AGENTS.md](AGENTS.md) before contributing. Verified operations are listed 
 Bug reports, ideas and pull requests are welcome. Start with the [contributing guide](CONTRIBUTING.md).
 Report vulnerabilities [privately](SECURITY.md).
 
-Contributors: [@saarv3sh7](https://github.com/saarv3sh7)
-
 ## License
 
 [Apache-2.0](LICENSE), © 2027 Synthel
