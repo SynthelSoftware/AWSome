@@ -93,6 +93,10 @@ receives credentials. AWSome never reads `~/.aws`.
 Read [AGENTS.md](AGENTS.md) before contributing. Verified operations are listed in the
 [support matrix](docs/SUPPORT_MATRIX.md).
 
+## Contributors
+
+- [@saarv3sh7](https://github.com/saarv3sh7)
+
 ## License
 
 [Apache-2.0](LICENSE)

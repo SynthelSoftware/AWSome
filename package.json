@@ -3,6 +3,9 @@
   "private": true,
   "type": "module",
   "license": "Apache-2.0",
+  "contributors": [
+    "saarv3sh7 (https://github.com/saarv3sh7)"
+  ],
   "engines": {
     "node": ">=24"
   },
