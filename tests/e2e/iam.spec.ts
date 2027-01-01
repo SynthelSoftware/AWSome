@@ -254,7 +254,8 @@ test('creates a policy and manages its versions', async ({ page, iamName }) => {
   await save(page);
   // The form shows the same text until it closes.
   await expect(page.getByText('Successfully edited policy.')).toBeVisible();
-  await expect(page.getByText('"s3:List*"', { exact: true })).toBeVisible();
+  await expect(button(page, 'Save changes')).toBeHidden();
+  await expect(page.getByText(/"s3:List\*"/)).toBeVisible();
 
   await tab(page, 'Policy versions');
   await expect(row(page, 'v2 \\(default\\)')).toBeVisible();
