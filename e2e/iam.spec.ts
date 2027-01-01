@@ -8,7 +8,7 @@ import {
   row,
   tab,
   test,
-  writeJson,
+  writeCode,
 } from './fixtures.ts';
 
 const policy = (statement: object) =>
@@ -59,10 +59,10 @@ test('creates a user, gives it permissions and deletes it', async ({ page, iamNa
 
   await button(page, 'Create inline policy').click();
   await page.getByLabel('Policy name').fill('own');
-  await writeJson(page, 'Policy JSON', policy({ Effect: 'Allow', Action: 'GetObject' }));
+  await writeCode(page, 'Policy JSON', policy({ Effect: 'Allow', Action: 'GetObject' }));
   await expect(page.getByText(/"GetObject" is not an action/)).toBeVisible();
   await expect(page.getByText(/needs either Resource or NotResource/)).toBeVisible();
-  await writeJson(page, 'Policy JSON', readOnly);
+  await writeCode(page, 'Policy JSON', readOnly);
   await button(page, 'Create policy').click();
   await expect(page.getByRole('link', { name: 'own' })).toBeVisible();
 
@@ -219,9 +219,9 @@ test('creates a role and edits who can use it', async ({ page, iamName }) => {
   await expect(page.getByText(/ec2\.amazonaws\.com/)).toBeVisible();
 
   await button(page, 'Edit trust policy').click();
-  await writeJson(page, 'Trust policy JSON', readOnly);
+  await writeCode(page, 'Trust policy JSON', readOnly);
   await expect(page.getByText(/Principal is missing/)).toBeVisible();
-  await writeJson(page, 'Trust policy JSON', trust('lambda.amazonaws.com'));
+  await writeCode(page, 'Trust policy JSON', trust('lambda.amazonaws.com'));
   await save(page);
   await expect(page.getByText(/lambda\.amazonaws\.com/)).toBeVisible();
 
@@ -239,7 +239,7 @@ test('creates a role and edits who can use it', async ({ page, iamName }) => {
 test('creates a policy and manages its versions', async ({ page, iamName }) => {
   await page.goto('/iam/create-policy');
   await page.getByLabel('Policy name').fill(iamName);
-  await writeJson(page, 'Policy JSON', readOnly);
+  await writeCode(page, 'Policy JSON', readOnly);
   await button(page, 'Create policy').click();
   await page.getByLabel('Find policies by name').fill(iamName);
   await page.getByRole('link', { name: iamName }).click();
@@ -250,7 +250,7 @@ test('creates a policy and manages its versions', async ({ page, iamName }) => {
 
   const PolicyArn = `arn:aws:iam::000000000000:policy/${iamName}`;
   await button(page, 'Edit').click();
-  await writeJson(page, 'Policy JSON', readOnly.replace('Get*', 'List*'));
+  await writeCode(page, 'Policy JSON', readOnly.replace('Get*', 'List*'));
   await save(page);
   await expect(page.getByText(/"s3:List\*"/)).toBeVisible();
 

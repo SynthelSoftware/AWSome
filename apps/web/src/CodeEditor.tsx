@@ -1,4 +1,6 @@
+import { javascript } from '@codemirror/lang-javascript';
 import { json, jsonParseLinter } from '@codemirror/lang-json';
+import { python } from '@codemirror/lang-python';
 import { linter, lintGutter } from '@codemirror/lint';
 import { EditorState } from '@codemirror/state';
 import { oneDark } from '@codemirror/theme-one-dark';
@@ -19,9 +21,23 @@ interface Props {
   initialValue: string;
   onChange: (value: string) => void;
   ariaLabel: string;
+  language: 'json' | 'javascript' | 'python' | 'text';
 }
 
-export function JsonEditor({ initialValue, onChange, ariaLabel }: Props) {
+const checkedJson = () => {
+  const parseProblems = jsonParseLinter();
+  return [
+    json(),
+    linter((current) => (current.state.doc.length ? parseProblems(current) : [])),
+    lintGutter(),
+  ];
+};
+const languages = { json: checkedJson, javascript, python, text: () => [] };
+
+export const JsonEditor = (props: Omit<Props, 'language'>) => (
+  <CodeEditor language="json" {...props} />
+);
+export function CodeEditor({ initialValue, onChange, ariaLabel, language }: Props) {
   const host = useRef<HTMLDivElement>(null);
   const text = useRef(initialValue);
   const { isDark } = useTheme();
@@ -31,16 +47,13 @@ export function JsonEditor({ initialValue, onChange, ariaLabel }: Props) {
   });
 
   useEffect(() => {
-    const parseProblems = jsonParseLinter();
     const view = new EditorView({
       parent: host.current!,
       state: EditorState.create({
         doc: text.current,
         extensions: [
           basicSetup,
-          json(),
-          linter((current) => (current.state.doc.length ? parseProblems(current) : [])),
-          lintGutter(),
+          languages[language](),
           EditorView.lineWrapping,
           EditorView.contentAttributes.of({ 'aria-label': ariaLabel }),
           EditorView.theme({
@@ -57,7 +70,7 @@ export function JsonEditor({ initialValue, onChange, ariaLabel }: Props) {
       }),
     });
     return () => view.destroy();
-  }, [isDark, ariaLabel]);
+  }, [isDark, ariaLabel, language]);
 
   return <div ref={host} />;
 }

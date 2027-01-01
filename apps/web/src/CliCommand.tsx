@@ -11,7 +11,7 @@ interface Props {
   service: string;
   region: string;
   /** In the order they run. */
-  commands: { operation: string; input: object }[];
+  commands: { operation: string; input: object; service?: string }[];
 }
 
 export function CliCommand({ service, region, commands }: Props) {
@@ -21,7 +21,7 @@ export function CliCommand({ service, region, commands }: Props) {
   if (!config.data) return null;
   const { endpoint } = config.data;
   const command = commands
-    .map((call) => cliCommand({ ...call, service, region, endpoint }, shell))
+    .map((call) => cliCommand({ service, ...call, region, endpoint }, shell))
     .join('\n\n');
 
   return (

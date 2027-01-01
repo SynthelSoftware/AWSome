@@ -177,7 +177,7 @@ test('load balancers, listeners, rules, target groups, attributes and tags', asy
 
 test(
   'an Auto Scaling group runs instances behind a load balancer',
-  { timeout: 150_000 },
+  { timeout: 210_000 },
   async () => {
     const name = uniqueName();
     const { VpcId, subnets, group } = await network();
@@ -284,7 +284,8 @@ test(
         async () =>
           (await elb.ok('DescribeTargetHealth', { TargetGroupArn })).TargetHealthDescriptions?.[0]
             ?.TargetHealth.State,
-        { timeout: 40_000, interval: 1000 },
+        // An instance counts as running before its startup script is done.
+        { timeout: 100_000, interval: 1000 },
       )
       .toBe('healthy');
     expect(await (await fetch('http://localhost:8086/')).text()).toBe('from-instance\n');

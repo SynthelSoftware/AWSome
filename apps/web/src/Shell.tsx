@@ -8,6 +8,7 @@ import SideNavigation, {
   type SideNavigationProps,
 } from '@cloudscape-design/components/side-navigation';
 import SpaceBetween from '@cloudscape-design/components/space-between';
+import StatusIndicator from '@cloudscape-design/components/status-indicator';
 import TopNavigation from '@cloudscape-design/components/top-navigation';
 import { useEffect, useRef, useState } from 'react';
 import { Outlet, useLocation, useMatches, useNavigate } from 'react-router';
@@ -206,7 +207,12 @@ export function Shell() {
         onSplitPanelToggle={({ detail }) => setPanelOpen(detail.open)}
         content={
           <PanelContext value={setPanel}>
-            <Outlet />
+            {/* Until the region is known, a form would send its changes without one. */}
+            {service && !region ? (
+              <StatusIndicator type="loading">Loading the region</StatusIndicator>
+            ) : (
+              <Outlet />
+            )}
           </PanelContext>
         }
       />

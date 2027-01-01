@@ -17,6 +17,14 @@ export function cliCommand(
     // The CLI encodes user data itself, but expects other binary input in Base64.
     if (name === 'UserData') return [`--user-data ${quote(fromBase64(String(value)), shell)}`];
     if (name === 'PublicKeyMaterial') return [`--public-key-material ${toBase64(String(value))}`];
+    // The code is a file, and the event and the answer of an invocation have their own options.
+    if (name === 'ZipFile' || (call.operation === 'CreateFunction' && name === 'Code')) {
+      return ['--zip-file fileb://function.zip'];
+    }
+    if (call.operation === 'Invoke' && name === 'Payload') {
+      const payload = quote(String(value), shell);
+      return [`--payload ${payload}`, '--cli-binary-format raw-in-base64-out', 'response.json'];
+    }
     if (name === 'MapPublicIpOnLaunch') {
       const { Value } = value as { Value: boolean };
       return [Value ? '--map-public-ip-on-launch' : '--no-map-public-ip-on-launch'];

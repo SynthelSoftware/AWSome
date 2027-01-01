@@ -19,6 +19,8 @@ interface Service<Schemas extends Inputs> {
   /** Imports the SDK, which is slow and large, when the service is first used. */
   load: () => Promise<Commands<Schemas>>;
   client: (context: CallContext) => Promise<Client>;
+  /** Milliseconds, for operations that may take longer than the usual 15 seconds. */
+  timeouts?: Partial<Record<Name<Schemas>, number>>;
 }
 
 /** The operations of a service whose commands take the checked input as it is. */
@@ -29,7 +31,7 @@ export function directOperations<Schemas extends Inputs>(service: Service<Schema
     // docs/SUPPORT_MATRIX.md in step.
     status: 'supported',
     paginated: service.pageField in service.inputs[name]!.shape,
-    timeoutMs: 15_000,
+    timeoutMs: service.timeouts?.[name] ?? 15_000,
     input: service.inputs[name]!,
     run: async (input, context) => {
       const [commands, client] = await Promise.all([service.load(), service.client(context)]);

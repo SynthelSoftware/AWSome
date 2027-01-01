@@ -34,7 +34,7 @@ interface Props extends FormText {
   cliService?: string;
   region: string;
   /** What saving runs, in order. */
-  commands: { operation: string; input: object }[];
+  commands: { operation: string; input: object; service?: string }[];
   /** Why the form cannot be saved yet. */
   problem: string | undefined;
   save: () => Promise<unknown>;
@@ -47,7 +47,7 @@ export function OperationForm(props: Props) {
   const { title, service, region, commands, problem, returnTo } = props;
   const navigate = useNavigate();
   const queryClient = useQueryClient();
-  const unsupported = useUnsupportedReason(service, commands[0]?.operation);
+  const unsupported = useUnsupportedReason(commands[0]?.service ?? service, commands[0]?.operation);
   const [submitted, setSubmitted] = useState(false);
   const save = useMutation({
     mutationFn: props.save,

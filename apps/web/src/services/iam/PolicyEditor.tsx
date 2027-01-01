@@ -1,7 +1,7 @@
 import { policyProblems, type PolicyKind } from '@awsome/shared';
 import FormField from '@cloudscape-design/components/form-field';
 import { useState, type ReactNode } from 'react';
-import { JsonEditor } from '../../JsonEditor.tsx';
+import { JsonEditor } from '../../CodeEditor.tsx';
 
 interface Props {
   kind: PolicyKind;

@@ -45,6 +45,8 @@ interface Props<Item> {
   /** Keeps the keys of the selected rows outside the table, such as between steps. */
   chosen?: string[];
   onChosen?: (keys: string[]) => void;
+  /** Keeps the order of the data until the user sorts. */
+  unsorted?: boolean;
   /** A table on a page of its own, rather than in a tab. */
   fullPage?: boolean;
 }
@@ -73,7 +75,7 @@ export function ResourceTable<Item>(props: Props<Item>) {
         filteringFunction: (item, text) => nameOf(item).toLowerCase().includes(text.toLowerCase()),
       },
       pagination: { pageSize },
-      sorting: { defaultState: { sortingColumn: definitions[0]! } },
+      sorting: props.unsorted ? {} : { defaultState: { sortingColumn: definitions[0]! } },
     });
   // Kept as keys, so rows that were deleted or changed meanwhile are never acted on as they were.
   const selected = all.filter((item) => chosen.includes(keyOf(item)));

@@ -1,9 +1,11 @@
 import type { ReactNode } from 'react';
 import type { Params, RouteObject } from 'react-router';
 import { autoscaling } from './autoscaling/index.tsx';
+import { cloudwatch } from './cloudwatch/index.tsx';
 import { ec2 } from './ec2/index.tsx';
 import { elb } from './elb/index.tsx';
 import { iam } from './iam/index.tsx';
+import { lambda } from './lambda/index.tsx';
 import { s3 } from './s3/index.tsx';
 import { vpc } from './vpc/index.tsx';
 
@@ -34,4 +36,13 @@ export interface PageHandle {
 }
 
 /** Register a new service here, in the order of the names. Keep its pages lazy. */
-export const services: ServiceDefinition[] = [autoscaling, ec2, elb, iam, s3, vpc];
+export const services: ServiceDefinition[] = [
+  autoscaling,
+  cloudwatch,
+  ec2,
+  elb,
+  iam,
+  lambda,
+  s3,
+  vpc,
+];

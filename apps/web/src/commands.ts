@@ -6,6 +6,8 @@ import { callAws } from './api.ts';
 export interface Command {
   operation: string;
   input: object;
+  /** Set when it goes to another service than the rest, such as IAM. */
+  service?: string;
 }
 /** One step of a deletion, with words for the person who confirms it. */
 export interface Step extends Command {
@@ -23,8 +25,8 @@ export interface Runner {
   inputs: Record<string, z.ZodType>;
 }
 
-/** Puts what the command before answered, such as a new ID, into the next request. */
-export type Fill = (input: object, answer: unknown) => object;
+/** Puts what earlier commands answered, such as a new ID, into the next request. */
+export type Fill = (input: object, answers: unknown[]) => object;
 
 /** Runs changes one at a time and stops at the first failure. Gives the answer to the last one. */
 export async function runCommands(
@@ -32,9 +34,9 @@ export async function runCommands(
   commands: Command[],
   fill: Fill = (input) => input,
 ) {
-  let result: unknown;
-  for (const { operation, input } of commands) {
-    result = await callAws(service, operation, region, fill(input, result));
+  const answers: unknown[] = [];
+  for (const { operation, input, service: other } of commands) {
+    answers.push(await callAws(other ?? service, operation, region, fill(input, answers)));
   }
-  return result;
+  return answers.at(-1);
 }

@@ -19,6 +19,23 @@ test('uses AWS CLI names', () => {
   expect(command('ListObjectsV2', {})).toContain('s3api list-objects-v2 ');
 });
 
+test('code and events of Lambda functions use the options of the AWS CLI', () => {
+  const lambda = (operation: string, input: object) =>
+    cliCommand({ service: 'lambda', operation, input, region: 'r', endpoint: 'e' }, 'bash');
+  const create = lambda('CreateFunction', { FunctionName: 'f', Code: { ZipFile: 'UEsD' } });
+  expect(create).toContain('--zip-file fileb://function.zip');
+  expect(create).not.toContain('UEsD');
+  expect(lambda('Invoke', { FunctionName: 'f', Payload: '{"a":1}' })).toBe(
+    `aws lambda invoke \\
+  --function-name f \\
+  --payload '{"a":1}' \\
+  --cli-binary-format raw-in-base64-out \\
+  response.json \\
+  --region r \\
+  --endpoint-url e`,
+  );
+});
+
 const awkward = [
   `it's "quoted" $HOME \`date\` $(id) \\ ; & | %PATH%`,
   'line one\nline two',

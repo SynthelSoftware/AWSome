@@ -16,6 +16,8 @@ export function CommandForm(props: CommandFormProps & { runner: Runner }) {
   const invalid = typeof commands === 'string';
   const list = invalid ? [] : commands;
   const issue = list
+    // The server still checks those for other services.
+    .filter(({ service }) => service === undefined)
     .map(({ operation, input }) => runner.inputs[operation]?.safeParse(input).error?.issues[0])
     .find(Boolean);
   const field = issue?.path[0];

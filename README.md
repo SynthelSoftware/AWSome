@@ -31,6 +31,8 @@ AWSome is an open-source web console for AWS emulators. It runs on your own mach
 | **EC2**                    | Launch, stop, resize and terminate instances, and manage images, volumes, snapshots and key pairs                                                     |
 | **Elastic Load Balancing** | Create Application Load Balancers with listeners, rules and target groups, and open them in your browser                                              |
 | **Auto Scaling**           | Keep a number of instances running from versioned launch templates                                                                                    |
+| **Lambda**                 | Create functions, edit their code in the browser, run them with test events and connect queues and streams                                            |
+| **CloudWatch**             | Search logs, draw metrics and set alarms                                                                                                              |
 
 Load balancing, Auto Scaling, Lambda, CloudWatch, DynamoDB, SQS, SNS, RDS,
 API Gateway and CloudFormation are next on the [roadmap](docs/ROADMAP.md).

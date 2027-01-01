@@ -83,6 +83,17 @@ test('writes need a matching Origin', async () => {
   expect((await write({ origin: 'http://localhost:3000' })).status).toBe(404);
 });
 
+test('only requests that carry code may be larger than 1 MiB', async () => {
+  const send = async (path: string, size: number) => {
+    const headers = { origin: 'http://localhost:3000', 'content-length': String(size) };
+    return (await request(path, { method: 'POST', body: 'x'.repeat(size), headers })).status;
+  };
+  const large = 2 * 1024 * 1024;
+  expect(await send('/api/lambda/UpdateFunctionCode', large)).toBe(400);
+  expect(await send('/api/lambda/UpdateFunctionCode', 16 * 1024 * 1024)).toBe(413);
+  expect(await send('/api/lambda/UpdateFunctionConfiguration', large)).toBe(413);
+});
+
 test('rejects large bodies and uses one error format', async () => {
   const response = await request('/api/none', {
     method: 'POST',

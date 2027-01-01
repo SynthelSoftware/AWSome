@@ -344,7 +344,7 @@ function CreateWithListener({ balancer, listener, children }: CreateProps) {
         command('CreateLoadBalancer', balancer),
         command('CreateListener', { LoadBalancerArn: '<load-balancer-arn>', ...listener }),
       ]}
-      fill={(input, answer) =>
+      fill={(input, [answer]) =>
         'LoadBalancerArn' in input && answer
           ? {
               ...input,

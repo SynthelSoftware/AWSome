@@ -3,6 +3,7 @@ import { AxeBuilder } from '@axe-core/playwright';
 import {
   regionHeader,
   type AutoscalingOutputs,
+  type CloudwatchOutputs,
   type Ec2Input,
   type Ec2Operation,
   type Ec2Outputs,
@@ -10,6 +11,8 @@ import {
   type IamInput,
   type IamOperation,
   type IamOutputs,
+  type LambdaOutputs,
+  type LogsOutputs,
   type S3Input,
   type S3Operation,
   type S3Outputs,
@@ -59,6 +62,38 @@ export async function call<Output = object>(service: string, operation: string, 
     body: JSON.stringify(input),
   });
   return (await response.json()) as Output;
+}
+
+/** Removes the functions, log groups and alarms of a test. Their roles go with the IAM ones. */
+async function removeFunctions(prefix: string) {
+  const { Functions = [] } = await call<LambdaOutputs['ListFunctions']>(
+    'lambda',
+    'ListFunctions',
+    {},
+  );
+  for (const { FunctionName } of Functions) {
+    if (FunctionName.startsWith(prefix)) await call('lambda', 'DeleteFunction', { FunctionName });
+  }
+  for (const logGroupNamePrefix of [prefix, `/aws/lambda/${prefix}`]) {
+    const input = { logGroupNamePrefix };
+    const { logGroups = [] } = await call<LogsOutputs['DescribeLogGroups']>(
+      'logs',
+      'DescribeLogGroups',
+      input,
+    );
+    for (const { logGroupName } of logGroups)
+      await call('logs', 'DeleteLogGroup', { logGroupName });
+  }
+  const { MetricAlarms = [] } = await call<CloudwatchOutputs['DescribeAlarms']>(
+    'cloudwatch',
+    'DescribeAlarms',
+    {},
+  );
+  const AlarmNames = MetricAlarms.map(({ AlarmName }) => AlarmName).filter((name) =>
+    name.startsWith(prefix),
+  );
+  if (AlarmNames.length) await call('cloudwatch', 'DeleteAlarms', { AlarmNames });
+  await removeIam(prefix);
 }
 
 /** Removes the scaling groups, load balancers, target groups and launch templates of a test. */
@@ -282,12 +317,19 @@ export const test = base.extend<{
   vpcName: string;
   ec2Name: string;
   scalingName: string;
+  functionName: string;
 }>({
   // eslint-disable-next-line no-empty-pattern
   vpcName: async ({}, use) => {
     const name = `awsome-e2e-${randomUUID().slice(0, 8)}`;
     await use(name);
     await removeVpcs(name);
+  },
+  // eslint-disable-next-line no-empty-pattern
+  functionName: async ({}, use) => {
+    const name = `e2e-${randomUUID().slice(0, 8)}`;
+    await use(name);
+    await removeFunctions(name);
   },
   scalingName: [
     // eslint-disable-next-line no-empty-pattern
@@ -339,8 +381,8 @@ export async function expectAccessible(page: Page) {
 
 export const row = (page: Page, name: string) => page.getByRole('row', { name: new RegExp(name) });
 
-/** Replaces the text of a JSON editor. */
-export async function writeJson(page: Page, label: string, text: string) {
+/** Replaces the text of a code editor. */
+export async function writeCode(page: Page, label: string, text: string) {
   const editor = page.getByLabel(label);
   await editor.click();
   await page.keyboard.press('ControlOrMeta+A');

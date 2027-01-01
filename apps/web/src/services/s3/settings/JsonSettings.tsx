@@ -16,7 +16,7 @@ import { useNavigate } from 'react-router';
 import type { z } from 'zod';
 import { ErrorAlert } from '../../../ErrorAlert.tsx';
 import { flashSuccess } from '../../../flash.tsx';
-import { JsonEditor } from '../../../JsonEditor.tsx';
+import { JsonEditor } from '../../../CodeEditor.tsx';
 import { bucketKey, bucketPath, callS3, useBucket } from '../buckets.ts';
 import { SettingForm } from '../SettingForm.tsx';
 import { LoadSetting } from './LoadSetting.tsx';

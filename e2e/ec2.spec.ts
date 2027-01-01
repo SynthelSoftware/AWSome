@@ -112,6 +112,11 @@ test('creates, modifies, copies and deletes a volume', async ({ page, ec2Name })
 });
 
 test('imports a key pair and refuses anything else', async ({ page, ec2Name }) => {
+  // The form must wait for the region, which a slow start brings late.
+  await page.route('**/api/system/config', async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, 2000));
+    await route.continue();
+  });
   await page.goto('/ec2/import-key-pair');
   await page.getByLabel('Key pair name').fill(ec2Name);
   await page.getByLabel('Public key').fill('-----BEGIN PRIVATE KEY-----');

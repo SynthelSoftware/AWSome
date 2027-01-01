@@ -60,8 +60,17 @@ export function createApp(
     maxSize: maxJsonBytes,
     onError: (c) => fail(c, 413, 'RequestTooLarge', 'The request body is larger than 1 MiB.'),
   });
+  // Code is sent as Base64, inside JSON.
+  const limitCode = bodyLimit({
+    maxSize: 15 * 1024 * 1024,
+    onError: (c) => fail(c, 413, 'RequestTooLarge', 'The .zip file must be at most 10 MB.'),
+  });
   // Uploads have their own, larger limit.
-  app.use((c, next) => (c.req.path === uploadPath ? next() : limitBody(c, next)));
+  app.use((c, next) => {
+    if (c.req.path === uploadPath) return next();
+    const isCode = /^\/api\/lambda\/(CreateFunction|UpdateFunctionCode)$/.test(c.req.path);
+    return isCode ? limitCode(c, next) : limitBody(c, next);
+  });
 
   app.get('/api/system/config', (c) =>
     c.json<SystemConfig>({

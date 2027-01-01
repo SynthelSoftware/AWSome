@@ -1,6 +1,6 @@
 const dateFormat = new Intl.DateTimeFormat('en-US', { dateStyle: 'long', timeStyle: 'long' });
 
-export function formatDate(iso: string | undefined): string {
+export function formatDate(iso: string | number | undefined): string {
   return iso ? dateFormat.format(new Date(iso)) : '-';
 }
 

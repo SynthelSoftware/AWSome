@@ -5,6 +5,13 @@ import type { z } from 'zod';
 import { createApp } from '../app.ts';
 import { loadConfig } from '../config.ts';
 
+/** For what only the tests do, such as reporting a metric. */
+export const emulator = {
+  endpoint: 'http://localhost:4566',
+  region: 'eu-west-1',
+  credentials: { accessKeyId: 'test', secretAccessKey: 'test' },
+};
+
 /** Calls one service through the local API, as the browser does. For integration tests. */
 export function testClient<Outputs>() {
   const app = createApp(loadConfig([], process.env)!);

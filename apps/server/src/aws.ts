@@ -26,6 +26,7 @@ export function createClients({ endpoint, credentials }: Pick<Config, 'endpoint'
     return new IAMClient({ ...options, region });
   });
   return {
+    endpoint,
     /** IAM is one global service, which AWS runs in us-east-1. */
     iam: () => iam('us-east-1'),
     s3: perRegion((region) => new S3Client({ ...options, region, forcePathStyle: true })),
@@ -37,6 +38,18 @@ export function createClients({ endpoint, credentials }: Pick<Config, 'endpoint'
       const { ElasticLoadBalancingV2Client } =
         await import('@aws-sdk/client-elastic-load-balancing-v2');
       return new ElasticLoadBalancingV2Client({ ...options, region });
+    }),
+    cloudwatch: perRegion(async (region) => {
+      const { CloudWatchClient } = await import('@aws-sdk/client-cloudwatch');
+      return new CloudWatchClient({ ...options, region });
+    }),
+    logs: perRegion(async (region) => {
+      const { CloudWatchLogsClient } = await import('@aws-sdk/client-cloudwatch-logs');
+      return new CloudWatchLogsClient({ ...options, region });
+    }),
+    lambda: perRegion(async (region) => {
+      const { LambdaClient } = await import('@aws-sdk/client-lambda');
+      return new LambdaClient({ ...options, region });
     }),
     autoscaling: perRegion(async (region) => {
       const { AutoScalingClient } = await import('@aws-sdk/client-auto-scaling');

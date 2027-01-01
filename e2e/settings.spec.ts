@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test';
-import { callS3, expectAccessible, row, test, writeJson } from './fixtures.ts';
+import { callS3, expectAccessible, row, test, writeCode } from './fixtures.ts';
 
 const save = (page: Page) => page.getByRole('button', { name: 'Save changes' }).click();
 
@@ -46,10 +46,10 @@ test('edits public access and the bucket policy', async ({ page, bucket }) => {
   });
   await page.goto(`/s3/buckets/${bucket}?tab=permissions`);
   await page.getByRole('button', { name: 'Edit Bucket policy' }).click();
-  await writeJson(page, 'Bucket policy JSON', '{"Version": ');
+  await writeCode(page, 'Bucket policy JSON', '{"Version": ');
   await save(page);
   await expect(page.getByText('The policy must be a JSON object with a Statement.')).toBeVisible();
-  await writeJson(page, 'Bucket policy JSON', policy);
+  await writeCode(page, 'Bucket policy JSON', policy);
   await save(page);
   await expect(page.getByText('AccessDenied')).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
@@ -60,7 +60,7 @@ test('edits public access and the bucket policy', async ({ page, bucket }) => {
   await expect(page.getByText('Off', { exact: true })).toHaveCount(4);
 
   await page.getByRole('button', { name: 'Edit Bucket policy' }).click();
-  await writeJson(page, 'Bucket policy JSON', policy);
+  await writeCode(page, 'Bucket policy JSON', policy);
   await page.getByRole('button', { name: 'View CLI command' }).click();
   await expect(page.getByText(/aws s3api put-bucket-policy/)).toBeVisible();
   await save(page);
@@ -74,10 +74,10 @@ test('edits public access and the bucket policy', async ({ page, bucket }) => {
 
 test('edits CORS rules', async ({ page, bucket }) => {
   await page.goto(`/s3/buckets/${bucket}/cors`);
-  await writeJson(page, 'CORS rules JSON', '[{"AllowedMethods":["FETCH"],"AllowedOrigins":["*"]}]');
+  await writeCode(page, 'CORS rules JSON', '[{"AllowedMethods":["FETCH"],"AllowedOrigins":["*"]}]');
   await save(page);
   await expect(page.getByText(/Rule 1, AllowedMethods/)).toBeVisible();
-  await writeJson(page, 'CORS rules JSON', '[{"AllowedMethods":["GET"],"AllowedOrigins":["*"]}]');
+  await writeCode(page, 'CORS rules JSON', '[{"AllowedMethods":["GET"],"AllowedOrigins":["*"]}]');
   await save(page);
   await expect(page.getByText(/Successfully edited cross-origin/)).toBeVisible();
   await expect(page).toHaveURL(/tab=permissions/);

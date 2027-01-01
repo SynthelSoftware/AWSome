@@ -15,9 +15,9 @@ const groups: [StatusIndicatorProps.Type, RegExp][] = [
     /^(available|running|in-use|completed?|ok|active|healthy|inservice|successful|enabled|confirmed|deployed|\w+_complete)$/,
   ],
 ];
-/** A state as AWS names it, with the symbol it deserves. */
-export function State({ children }: { children: string }) {
-  const type = groups.find(([, pattern]) => pattern.test(children.toLowerCase()))?.[0] ?? 'info';
+/** A state as AWS names it, with the symbol it deserves. `as` is the state when the text differs. */
+export function State({ children, as = children }: { children: string; as?: string }) {
+  const type = groups.find(([, pattern]) => pattern.test(as.toLowerCase()))?.[0] ?? 'info';
   return (
     <StatusIndicator type={type}>
       {children.charAt(0).toUpperCase() + children.slice(1)}
